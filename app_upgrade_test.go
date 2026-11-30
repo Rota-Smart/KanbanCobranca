@@ -214,4 +214,20 @@ func TestUpgradeFechamento(t *testing.T) {
 	if !up2.SemVenda || up2.TotalCents != 0 || up2.ComissaoCents != 0 {
 		t.Fatalf("semVenda deveria zerar valores: %+v", up2)
 	}
+	// Detecta também "Ampliação" e "Adição" no título/assunto.
+	for i, titulo := range []string{"Ampliação de câmeras", "Adição de sensor"} {
+		tx := exemploTicket()
+		tx.NomeCliente = "Cliente " + titulo
+		tx.ColunaAtual = "Fazer contato"
+		created, err := a.SaveTicket(tx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := a.vinculos.Upsert(a.ctx, created.ID, "uuid-tit-"+itoa64(int64(i)), "910"+itoa64(int64(i)), titulo, ""); err != nil {
+			t.Fatal(err)
+		}
+		if err := a.MoveTicket(created.ID, ColunaTicketFechado, 0); err == nil {
+			t.Fatalf("MoveTicket deveria bloquear %q sem registro", titulo)
+		}
+	}
 }

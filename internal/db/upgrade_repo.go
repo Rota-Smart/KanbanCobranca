@@ -44,15 +44,22 @@ type UpgradeRepo struct{ db *sql.DB }
 
 func NewUpgradeRepo(db *sql.DB) *UpgradeRepo { return &UpgradeRepo{db: db} }
 
+func condicaoTextoUpgradeSQLite(col string) string {
+	return fmt.Sprintf(
+		"(LOWER(%s) LIKE '%%upgrade%%' OR LOWER(%s) LIKE '%%ampliação%%' OR LOWER(%s) LIKE '%%ampliacao%%' OR %s LIKE '%%AMPLIAÇÃO%%' OR LOWER(%s) LIKE '%%adição%%' OR LOWER(%s) LIKE '%%adicao%%' OR %s LIKE '%%ADIÇÃO%%')",
+		col, col, col, col, col, col, col,
+	)
+}
+
 func (r *UpgradeRepo) EhCardUpgrade(ctx context.Context, ticketID int64) (bool, error) {
 	var n int
 	err := r.db.QueryRowContext(ctx, `
 		SELECT COUNT(*) FROM tickets t
 		WHERE t.id = ? AND t.apagado = 0 AND (
-			LOWER(t.tipo_ticket) LIKE '%upgrade%'
+			`+condicaoTextoUpgradeSQLite("t.tipo_ticket")+`
 			OR EXISTS (
 				SELECT 1 FROM tickets_vinculos v
-				WHERE v.ticket_id = t.id AND LOWER(v.assunto) LIKE '%upgrade%'
+				WHERE v.ticket_id = t.id AND `+condicaoTextoUpgradeSQLite("v.assunto")+`
 			)
 		)
 	`, ticketID).Scan(&n)
@@ -172,8 +179,8 @@ func (r *UpgradeRepo) PendentesFechados(ctx context.Context) ([]Ticket, error) {
 		WHERE t.apagado = 0
 		  AND t.coluna_atual = 'Ticket Fechado'
 		  AND (
-			LOWER(t.tipo_ticket) LIKE '%upgrade%'
-			OR EXISTS (SELECT 1 FROM tickets_vinculos v WHERE v.ticket_id = t.id AND LOWER(v.assunto) LIKE '%upgrade%')
+			`+condicaoTextoUpgradeSQLite("t.tipo_ticket")+`
+			OR EXISTS (SELECT 1 FROM tickets_vinculos v WHERE v.ticket_id = t.id AND `+condicaoTextoUpgradeSQLite("v.assunto")+`)
 		  )
 		  AND NOT EXISTS (SELECT 1 FROM upgrades u WHERE u.ticket_id = t.id)
 		ORDER BY t.updated_at DESC, t.id DESC
