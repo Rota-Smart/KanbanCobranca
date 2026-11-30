@@ -42,9 +42,10 @@ type ResultadoVerificacao struct {
 	Ignorados   int           `json:"ignorados"` // já fechados antes ou na coluna — a verificação não desfaz o que o usuário moveu
 	// Cards de cancelamento cujo ticket fechou, mas falta o motivo obrigatório:
 	// ficam na coluna atual; o usuário resolve pelo quadro (dialogo de motivo).
-	AguardandoMotivo []CardFechado `json:"aguardandoMotivo"`
-	Erros            []string      `json:"erros"`
-	Coluna           string        `json:"coluna"`
+	AguardandoMotivo  []CardFechado `json:"aguardandoMotivo"`
+	UpgradesPendentes []CardFechado `json:"upgradesPendentes"`
+	Erros             []string      `json:"erros"`
+	Coluna            string        `json:"coluna"`
 }
 
 // cardsQueNaoMexer junta os cards que a verificação de fechados não pode
@@ -108,7 +109,7 @@ func (a *App) VerificarTicketsFechados() (ResultadoVerificacao, error) {
 	ctx, cancel := context.WithTimeout(a.ctx, 90*time.Second)
 	defer cancel()
 
-	res := ResultadoVerificacao{Movidos: []CardFechado{}, AguardandoMotivo: []CardFechado{}, Erros: []string{}, Coluna: ColunaTicketFechado}
+	res := ResultadoVerificacao{Movidos: []CardFechado{}, AguardandoMotivo: []CardFechado{}, UpgradesPendentes: []CardFechado{}, Erros: []string{}, Coluna: ColunaTicketFechado}
 
 	// Garante a coluna de destino (board é dinâmico); o Upgrade permanece
 	// a última coluna mesmo se a Ticket Fechado for criada depois dele.
@@ -276,9 +277,28 @@ func (a *App) VerificarTicketsFechados() (ResultadoVerificacao, error) {
 				continue
 			}
 			num := numeros[cardID]
-			if err := a.MoveTicket(cardID, ColunaTicketFechado, a.contagemColuna(ColunaTicketFechado)); err != nil {
-				res.Erros = append(res.Erros, fmt.Sprintf("card %d: falhou ao mover para %s (%v)", cardID, ColunaTicketFechado, err))
-				continue
+			upPend, _ := a.upgradePendente(cardID)
+			if upPend {
+				// Sync de tickets fechados move o lote normalmente e devolve
+				// na lista UpgradesPendentes para o popup abrir em sequência.
+				if tAtual, errGet := a.tickets.Get(a.ctx, cardID); errGet != nil || tAtual == nil {
+					res.Erros = append(res.Erros, fmt.Sprintf("card %d: não encontrado para mover", cardID))
+					continue
+				} else if err := a.tickets.Move(a.ctx, cardID, tAtual.ColunaAtual, ColunaTicketFechado, a.contagemColuna(ColunaTicketFechado)); err != nil {
+					res.Erros = append(res.Erros, fmt.Sprintf("card %d: falhou ao mover para %s (%v)", cardID, ColunaTicketFechado, err))
+					continue
+				}
+				res.UpgradesPendentes = append(res.UpgradesPendentes, CardFechado{
+					CardID:       cardID,
+					Cliente:      tickets[cardID],
+					TicketNumero: num,
+					Motivo:       motivo,
+				})
+			} else {
+				if err := a.MoveTicket(cardID, ColunaTicketFechado, a.contagemColuna(ColunaTicketFechado)); err != nil {
+					res.Erros = append(res.Erros, fmt.Sprintf("card %d: falhou ao mover para %s (%v)", cardID, ColunaTicketFechado, err))
+					continue
+				}
 			}
 			res.Fechados++
 			res.Movidos = append(res.Movidos, CardFechado{

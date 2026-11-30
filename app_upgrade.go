@@ -149,3 +149,55 @@ func (a *App) garantirUpgradeUltimo(ctx context.Context) {
 	nova = append(nova, ColunaUpgrade)
 	_ = a.colunas.Reordenar(ctx, nova)
 }
+
+func (a *App) upgradePendente(ticketID int64) (bool, error) {
+	if a.upgrades == nil {
+		return false, nil
+	}
+	return a.upgrades.Pendente(a.ctx, ticketID)
+}
+
+// SalvarUpgradeFechamento grava os valores do upgrade (venda 5%, serviço 5%,
+// comodato 75% parcela ou sem venda) e move o card para Ticket Fechado.
+func (a *App) SalvarUpgradeFechamento(ticketID, vendaCents, comodatoCents, servicoCents int64, semVenda bool, observacoes string) (db.Upgrade, error) {
+	if ticketID <= 0 {
+		return db.Upgrade{}, fmt.Errorf("ticket inválido")
+	}
+	if a.upgrades == nil {
+		return db.Upgrade{}, fmt.Errorf("repositório de upgrades não inicializado")
+	}
+	u, err := a.upgrades.Salvar(a.ctx, ticketID, vendaCents, comodatoCents, servicoCents, semVenda, observacoes)
+	if err != nil {
+		return db.Upgrade{}, friendly("SalvarUpgradeFechamento", err)
+	}
+	if t, err := a.tickets.Get(a.ctx, ticketID); err == nil && t != nil && t.ColunaAtual != ColunaTicketFechado {
+		if err := a.MoveTicket(ticketID, ColunaTicketFechado, a.contagemColuna(ColunaTicketFechado)); err != nil {
+			return *u, friendly("SalvarUpgradeFechamento", err)
+		}
+	}
+	return *u, nil
+}
+
+// ListarUpgrades devolve todos os upgrades registrados.
+func (a *App) ListarUpgrades() ([]db.Upgrade, error) {
+	if a.upgrades == nil {
+		return []db.Upgrade{}, nil
+	}
+	us, err := a.upgrades.Listar(a.ctx)
+	if err != nil {
+		return nil, friendly("ListarUpgrades", err)
+	}
+	return us, nil
+}
+
+// UpgradesPendentes devolve cards de upgrade já em Ticket Fechado sem valores registrados.
+func (a *App) UpgradesPendentes() ([]db.Ticket, error) {
+	if a.upgrades == nil {
+		return []db.Ticket{}, nil
+	}
+	ts, err := a.upgrades.PendentesFechados(a.ctx)
+	if err != nil {
+		return nil, friendly("UpgradesPendentes", err)
+	}
+	return ts, nil
+}

@@ -161,3 +161,57 @@ func TestRegistrarComissaoTool(t *testing.T) {
 func itoa64(v int64) string {
 	return strconv.FormatInt(v, 10)
 }
+
+func TestUpgradeFechamento(t *testing.T) {
+	a := newTestApp(t)
+	if _, err := a.colunas.Add(a.ctx, ColunaTicketFechado); err != nil {
+		t.Fatal(err)
+	}
+	tk0 := exemploTicket()
+	tk0.NomeCliente = "Cliente Upgrade Teste"
+	tk0.ColunaAtual = "Fazer contato"
+	tk, err := a.SaveTicket(tk0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.vinculos.Upsert(a.ctx, tk.ID, "uuid-up-1", "9001", "Upgrade", ""); err != nil {
+		t.Fatal(err)
+	}
+	// Movimento manual sem registro deve bloquear com UPGRADE_SEM_REGISTRO.
+	if err := a.MoveTicket(tk.ID, ColunaTicketFechado, 0); err == nil {
+		t.Fatalf("MoveTicket deveria bloquear upgrade sem registro")
+	}
+	// Registrar valores: venda 1000 (5%=50), comodato 200 (75%=150), serviço 300 (5%=15) => total 1500, comissão 215.
+	up, err := a.SalvarUpgradeFechamento(tk.ID, 100000, 20000, 30000, false, "upgrade ok")
+	if err != nil {
+		t.Fatalf("SalvarUpgradeFechamento: %v", err)
+	}
+	if up.TotalCents != 150000 || up.ComissaoCents != 21500 {
+		t.Fatalf("esperado total=150000 comissao=21500, obtido total=%d comissao=%d", up.TotalCents, up.ComissaoCents)
+	}
+	movido, err := a.tickets.Get(a.ctx, tk.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if movido.ColunaAtual != ColunaTicketFechado {
+		t.Fatalf("card deveria estar em %s, está em %s", ColunaTicketFechado, movido.ColunaAtual)
+	}
+	// Ticket sem venda: zera tudo.
+	tk20 := exemploTicket()
+	tk20.NomeCliente = "Cliente Upgrade Sem Venda"
+	tk20.ColunaAtual = "Fazer contato"
+	tk2, err := a.SaveTicket(tk20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.vinculos.Upsert(a.ctx, tk2.ID, "uuid-up-2", "9002", "Upgrade", ""); err != nil {
+		t.Fatal(err)
+	}
+	up2, err := a.SalvarUpgradeFechamento(tk2.ID, 5000, 0, 0, true, "desistiu")
+	if err != nil {
+		t.Fatalf("SalvarUpgradeFechamento semVenda: %v", err)
+	}
+	if !up2.SemVenda || up2.TotalCents != 0 || up2.ComissaoCents != 0 {
+		t.Fatalf("semVenda deveria zerar valores: %+v", up2)
+	}
+}

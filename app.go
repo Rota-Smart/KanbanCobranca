@@ -34,6 +34,7 @@ type App struct {
 	uiPronta  bool
 	colunas   *db.ColumnRepo
 	comissoes *db.ComissaoRepo
+	upgrades  *db.UpgradeRepo
 	propostas *service.PropostaService
 
 	// Integração Rota 360 + Groq + parâmetros (wired em main; nil em testes antigos).
@@ -139,6 +140,7 @@ func NewApp(database *sql.DB, propostas *service.PropostaService) *App {
 		cobrancas:     db.NewCobrancaRepo(database),
 		colunas:       db.NewColumnRepo(database),
 		comissoes:     db.NewComissaoRepo(database),
+		upgrades:      db.NewUpgradeRepo(database),
 		chats:         db.NewChatRepo(database),
 		auditoria:     db.NewAuditoriaRepo(database),
 		padroes:       db.NewPadraoRepo(database),
@@ -321,6 +323,13 @@ func (a *App) MoveTicket(id int64, coluna string, posicao int) error {
 		}
 		if precisa {
 			return service.ErrCancelamentoSemMotivo
+		}
+		upPend, err := a.upgradePendente(id)
+		if err != nil {
+			return friendly("MoveTicket", err)
+		}
+		if upPend {
+			return service.ErrUpgradeSemRegistro
 		}
 	}
 	// Card saiu de Ticket Fechado (decisão manual): o cancelamento deixa de

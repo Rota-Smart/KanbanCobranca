@@ -21,6 +21,11 @@ const (
 var ErrCancelamentoSemMotivo = errors.New(
 	"CANCELAMENTO_SEM_MOTIVO: este card tem ticket de cancelamento — escolha o motivo (reversão ou perda) antes de fechar")
 
+// ErrUpgradeSemRegistro bloqueia o fechamento manual de cards de upgrade
+// até o usuário informar os valores de venda/comodato/serviço (ou sem venda).
+var ErrUpgradeSemRegistro = errors.New(
+	"UPGRADE_SEM_REGISTRO: informe os valores do upgrade antes de fechar o ticket")
+
 // CancelamentoResultadoValido confere o resultado marcado no fechamento
 // (em_tratamento só entra pela lista colada — nunca pela trava de fechamento).
 func CancelamentoResultadoValido(r string) bool {

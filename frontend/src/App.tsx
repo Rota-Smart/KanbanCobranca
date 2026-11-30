@@ -32,6 +32,7 @@ import MovimentarTicketDialog from './components/MovimentarTicketDialog';
 import NegotiationModal from './components/NegotiationModal';
 import DashboardPainel from './components/DashboardPainel';
 import MotivoCancelamentoDialog from './components/MotivoCancelamentoDialog';
+import UpgradeFechamentoModal from './components/UpgradeFechamentoModal';
 import FunilEspelho from './components/FunilEspelho';
 import type { ModoCard } from './components/TicketCard';
 import VisitaModal from './components/VisitaModal';
@@ -318,6 +319,7 @@ export default function App() {
   // Fila do botão de fechados: cancelamentos sem motivo esperando o diálogo
   // (um de cada vez; confirmar um abre o próximo).
   const [filaMotivos, setFilaMotivos] = useState<{ id: number; nome: string }[]>([]);
+  const [filaUpgrades, setFilaUpgrades] = useState<{ id: number; nome: string; snapshot: Board | null }[]>([]);
   // Grupo aberto do rail (submenu): 'pesquisa' | 'crm' | 'fidelidade' | null
   const [menuGrupo, setMenuGrupo] = useState<string | null>(null);
   // Tempo real: o sync emite 'conta:quadro' a cada mudança remota. Enfileirar o
@@ -760,6 +762,13 @@ export default function App() {
           nome: nomeDe(primeiro),
         });
       }
+      const upsPend = ((r as any).upgradesPendentes ?? []) as { cardId: number; cliente?: string }[];
+      if (upsPend.length > 0) {
+        setFilaUpgrades((atual) => [
+          ...atual,
+          ...upsPend.map((u) => ({ id: u.cardId, nome: u.cliente || `card ${u.cardId}`, snapshot: null })),
+        ]);
+      }
     } catch (e) {
       showToast('⚠ Falha ao verificar tickets: ' + String(e), 6000);
     } finally {
@@ -913,6 +922,11 @@ export default function App() {
         // coluna (otimista) — o diálogo confirma o motivo e refaz o movimento.
         const nome = snapshot ? Object.values(snapshot).flat().find((t) => t.id === id)?.nomeCliente ?? '' : '';
         setMotivoPendente({ id, coluna, posicao, snapshot, nome });
+        return;
+      }
+      if (msg.includes('UPGRADE_SEM_REGISTRO')) {
+        const nome = snapshot ? Object.values(snapshot).flat().find((t) => t.id === id)?.nomeCliente ?? '' : '';
+        setFilaUpgrades([{ id, nome, snapshot }]);
         return;
       }
       if (snapshot) setBoard(snapshot); // reverte a tela se o backend falhar
@@ -2324,6 +2338,24 @@ ${txt.trim()}` : txt.trim());
             else showToast('⚠ Cancelamento continua sem motivo — o card fica onde está.', 5000);
             setMotivoPendente(null);
             setFilaMotivos([]);
+          }}
+        />
+      )}
+      {filaUpgrades.length > 0 && (
+        <UpgradeFechamentoModal
+          key={filaUpgrades[0].id}
+          ticketId={filaUpgrades[0].id}
+          nomeCliente={filaUpgrades[0].nome}
+          progressoFila={filaUpgrades.length > 1 ? `1 de ${filaUpgrades.length}` : undefined}
+          onConfirmado={async () => {
+            showToast('✅ Upgrade registrado.');
+            setFilaUpgrades((f) => f.slice(1));
+            await recarregarBoard();
+          }}
+          onFechar={() => {
+            const atual = filaUpgrades[0];
+            if (atual.snapshot) setBoard(atual.snapshot);
+            setFilaUpgrades((f) => f.slice(1));
           }}
         />
       )}
