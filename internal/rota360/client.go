@@ -49,6 +49,14 @@ func NovoCliente(cookie *Cookie) *Cliente {
 	}
 }
 
+// NovoClienteEmBase cria o cliente apontando para outra base — só para testes
+// (simula o 360 com um servidor local). O app usa NovoCliente.
+func NovoClienteEmBase(cookie *Cookie, base string) *Cliente {
+	c := NovoCliente(cookie)
+	c.base = base
+	return c
+}
+
 // Autenticado informa se há sessão para usar.
 func (c *Cliente) Autenticado() bool { return c != nil && c.cookie != nil && c.cookie.Value != "" }
 
@@ -106,6 +114,12 @@ func (c *Cliente) get(ctx context.Context, path string, out any) error {
 		return json.Unmarshal(body, out)
 	}
 	return nil
+}
+
+// Ler faz um GET já conhecido do 360 (só leitura) e decodifica JSON em out.
+// Caminhos fixos no código do app — nunca montados a partir de entrada do usuário.
+func (c *Cliente) Ler(ctx context.Context, path string, out any) error {
+	return c.get(ctx, path, out)
 }
 
 // ---- Resultado da busca de clientes (/api/cliente/buscar) ----

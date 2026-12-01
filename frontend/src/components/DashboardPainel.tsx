@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import PainelMetricas from './PainelMetricas';
 import CancelamentosDashboard from './CancelamentosDashboard';
+import HojePainel from './HojePainel';
 import type { Ticket } from '../wails-types';
 
 // DashboardPainel: o menu 📊 abre ESTE modal — um submenu com o título do
-// dashboard e as duas opções: o painel do quadro (números do kanban) e o
+// dashboard e três opções: o "Hoje" (o que exige ação agora: metas, visitas,
+// liberações, negociações paradas), o painel do quadro (números do kanban) e o
 // dashboard de cancelamentos (motivos, reversão/perda/em tratamento e o
 // importador de lista colada). A aba escolhida fica guardada: abrir de novo
 // volta onde você estava.
-export type AbaPainel = 'quadro' | 'cancelamentos';
+export type AbaPainel = 'hoje' | 'quadro' | 'cancelamentos';
 
 const CHAVE_ABA = 'painel-aba';
 
@@ -19,7 +21,7 @@ export default function DashboardPainel(props: {
 }) {
   const [aba, setAba] = useState<AbaPainel>(() => {
     const salva = sessionStorage.getItem(CHAVE_ABA);
-    return salva === 'cancelamentos' ? 'cancelamentos' : 'quadro';
+    return salva === 'cancelamentos' || salva === 'quadro' ? salva : 'hoje';
   });
 
   function escolher(a: AbaPainel) {
@@ -36,6 +38,18 @@ export default function DashboardPainel(props: {
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold text-lg dark:text-slate-100 shrink-0">📊 Dashboard</h2>
           <div className="flex rounded-xl bg-slate-500/10 p-0.5 text-xs" role="tablist" aria-label="Seções do dashboard">
+            <button
+              role="tab"
+              aria-selected={aba === 'hoje'}
+              className={`px-3 py-1.5 rounded-lg transition ${
+                aba === 'hoje'
+                  ? 'bg-white/80 dark:bg-white/15 text-indigo-700 dark:text-indigo-200 font-semibold shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-500/10'
+              }`}
+              onClick={() => escolher('hoje')}
+            >
+              📌 Hoje
+            </button>
             <button
               role="tab"
               aria-selected={aba === 'quadro'}
@@ -66,11 +80,9 @@ export default function DashboardPainel(props: {
           </button>
         </div>
 
-        {aba === 'quadro' ? (
-          <PainelMetricas embutido onClicarColuna={props.onClicarColuna} />
-        ) : (
-          <CancelamentosDashboard embutido onAbrirCard={props.onAbrirCard} />
-        )}
+        {aba === 'hoje' && <HojePainel />}
+        {aba === 'quadro' && <PainelMetricas embutido onClicarColuna={props.onClicarColuna} />}
+        {aba === 'cancelamentos' && <CancelamentosDashboard embutido onAbrirCard={props.onAbrirCard} />}
       </div>
     </div>
   );
