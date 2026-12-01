@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -27,7 +28,15 @@ const (
 	evCrmFunilAcoes   = "crm:funil-acoes"
 )
 
-var ultimoCRMWatch atomic.Int64
+var (
+	ultimoCRMWatch atomic.Int64
+	// crmWatchGarantirFn é a costura de teste para o garantidor do card.
+	crmWatchGarantirFn = (*App).crmWatchGarantirCard
+	// crmWatchMutex serializa as verificações: o timer de 2 min e os
+	// disparos (foco/poke) não podem correr juntos — dois garantires
+	// simultâneos criariam cards duplicados (sem índice único em cod_service).
+	crmWatchMutex sync.Mutex
+)
 
 func (a *App) iniciarCrmWatch() {
 	go a.monitorarFunilCRM()
@@ -68,6 +77,8 @@ func (a *App) VerificarFunilCRM() (string, error) {
 }
 
 func (a *App) verificarFunilCRM() (string, error) {
+	crmWatchMutex.Lock()
+	defer crmWatchMutex.Unlock()
 	c := a.rotaAtual()
 	if c == nil {
 		return "", nil
@@ -107,16 +118,23 @@ func (a *App) verificarFunilCRM() (string, error) {
 		if base || !destino[n.EtapaID] || !origem[anterior[n.ID]] {
 			continue
 		}
-		msg, err := a.crmWatchGarantirCard(n)
+		msg, err := crmWatchGarantirFn(a, n)
 		if err != nil {
+			// não consumiu a transição: mantém a etapa anterior no snapshot
+			// para o vigia re-tentar na próxima leitura
 			slog.Warn("vigia do CRM: card não garantido", "negociacao", n.ID, "err", err)
+			if et, ok := anterior[n.ID]; ok {
+				atual[n.ID] = et
+			} else {
+				delete(atual, n.ID)
+			}
 			continue
 		}
 		if msg != "" {
 			acoes = append(acoes, msg)
 		}
 	}
-	if bruto, err := json.Marshal(atual); err == nil {
+	if bruto, err := json.Marshal(atual); err == nil && a.config != nil {
 		_ = a.config.Set(a.ctx, cfgCrmWatchEstado, string(bruto))
 	}
 	if len(acoes) == 0 {
