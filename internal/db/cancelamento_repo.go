@@ -285,6 +285,16 @@ func (r *CancelamentoRepo) Metricas(ctx context.Context, dias int, incluirTratam
 		return nil, fmt.Errorf("métricas de cancelamento: %w", err)
 	}
 
+	// Em tratamento é SITUAÇÃO (o caso segue aberto), não evento do período:
+	// com janela de dias, o aberto continua valendo mesmo se importado antes.
+	if incluirTratamento {
+		if err := r.db.QueryRowContext(ctx,
+			`SELECT count(*) FROM cancelamentos WHERE resultado='em_tratamento'`,
+		).Scan(&m.Tratamento); err != nil {
+			return nil, fmt.Errorf("em tratamento: %w", err)
+		}
+	}
+
 	rows, err := r.db.QueryContext(ctx,
 		`SELECT m.nome, count(*),
 		        COALESCE(SUM(CASE WHEN c.resultado='reversao' THEN 1 ELSE 0 END),0),
