@@ -232,6 +232,14 @@ const colunaVisitaAgendada = 'Visita Agendada';
 const colunaTicketFechado = 'Ticket Fechado';
 const maxCardsFechadosVisiveis = 5;
 
+// Colunas que o botão "Fechar sem vínculo a ticket" não mexe: as de
+// fechamento (o card já está fechado) e as de negociação viva — assinatura
+// ou pagamento pendente significam negócio em andamento, mesmo sem vínculo.
+function ehColunaIgnoradaSemVinculo(col: string): boolean {
+  const s = col.toLowerCase();
+  return s === colunaTicketFechado.toLowerCase() || s === 'concluido' || s.includes('assinatura') || s.includes('pagamento');
+}
+
 // colunaUpgrade: comissionamento — soltar o card nela abre o diálogo que
 // grava serviço (5% de comissão) + parcela do upgrade (75%); o botão ✅
 // manda para o histórico de comissões recebidas.
@@ -642,7 +650,73 @@ export default function App() {
   // Verificação de tickets fechados: consulta o 360 e move os cards cujos
   // tickets resolveram para a coluna Ticket Fechado — sem passar pela IA.
   const [verificandoFechados, setVerificandoFechados] = useState(false);
+  const [fechandoSemVinculo, setFechandoSemVinculo] = useState(false);
   const [menuAcao, setMenuAcao] = useState<{ x: number; y: number } | null>(null);
+
+  // Confirmação do "Fechar sem vínculo": conta de verdade quantos cards do
+  // quadro estão sem vínculo (GetTickets menos VinculosTodos) antes de perguntar.
+  async function pedirFecharSemVinculo() {
+    try {
+      const [ts, vs] = await Promise.all([bindings.GetTickets(), bindings.VinculosTodos()]);
+      const comVinculo = new Set(vs.map((v: { ticketId: number }) => v.ticketId));
+      const alvo = ts.filter((t: { colunaAtual: string; id: number }) => !ehColunaIgnoradaSemVinculo(t.colunaAtual) && !comVinculo.has(t.id));
+      const nomes = alvo.map((t: { nomeCliente?: string; id: number }) => t.nomeCliente || `card ${t.id}`).join(', ');
+      const lista = nomes ? `\n\n${nomes}` : '';
+      if (!window.confirm(`Fechar ${alvo.length} card(s) sem vínculo a ticket?\n\nEles vão para a coluna ${colunaTicketFechado} de uma vez.${lista}\n\nCards em colunas de assinatura/pagamento não são mexidos.`)) return;
+      void fecharSemVinculo();
+    } catch {
+      showToast('⚠ Não consegui contar os cards sem vínculo.', 6000);
+    }
+  }
+
+  // Fecha todos os cards sem vínculo a ticket (botão 🎫 Ação): move o lote
+  // para a coluna Ticket Fechado de uma vez. É ação em massa — o backend
+  // respeita as mesmas travas da verificação de fechados (cancelamento sem
+  // motivo, upgrade pendente, colunas de negociação).
+  async function fecharSemVinculo() {
+    if (fechandoSemVinculo) return;
+    setFechandoSemVinculo(true);
+    showToast('📦 Fechando cards sem vínculo…');
+    try {
+      const r = await (bindings as any).FecharSemVinculo();
+      const fechados: { cardId: number; cliente?: string }[] = r.fechados ?? [];
+      if (fechados.length === 0) {
+        showToast('✅ Nenhum card sem vínculo para fechar.', 6000);
+        return;
+      }
+      const nomes = fechados.map((m) => m.cliente || `card ${m.cardId}`).join(', ');
+      const avisoMotivo = (r.aguardandoMotivo?.length ?? 0) > 0 ? ` ⚠ ${r.aguardandoMotivo.length} cancelamento(s) sem motivo.` : '';
+      const falhas = r.erros?.length ? ` ⚠ ${r.erros.length} falha(s): ${r.erros[0]}` : '';
+      showToast(`✅ ${fechados.length} card(s) sem vínculo movido(s) para ${colunaTicketFechado}: ${nomes}${avisoMotivo}${falhas}`, 8000);
+      await recarregarBoard();
+      // Mesmos fluxos da verificação de fechados: cancelamento sem motivo
+      // pede o diálogo; upgrade pendente abre o popup de valor em sequência.
+      const aguardando: { cardId: number; cliente?: string }[] = r.aguardandoMotivo ?? [];
+      if (aguardando.length > 0) {
+        const nomeDe = (m: { cardId: number; cliente?: string }) => m.cliente || `card ${m.cardId}`;
+        const [primeiro, ...resto] = aguardando;
+        setFilaMotivos(resto.map((m) => ({ id: m.cardId, nome: nomeDe(m) })));
+        setMotivoPendente({
+          id: primeiro.cardId,
+          coluna: colunaTicketFechado,
+          posicao: (board[colunaTicketFechado] ?? []).length,
+          snapshot: null,
+          nome: nomeDe(primeiro),
+        });
+      }
+      const upsPend: { cardId: number; cliente?: string }[] = (r as any).upgradesPendentes ?? [];
+      if (upsPend.length > 0) {
+        setFilaUpgrades((atual) => [
+          ...atual,
+          ...upsPend.map((u) => ({ id: u.cardId, nome: u.cliente || `card ${u.cardId}`, snapshot: null })),
+        ]);
+      }
+    } catch (e) {
+      showToast('⚠ Falha ao fechar cards sem vínculo: ' + String(e), 6000);
+    } finally {
+      setFechandoSemVinculo(false);
+    }
+  }
 
   // Visitas agendadas, de qualquer data (atrasadas incluídas), mais os cards
   // que estão na coluna "Visita Agendada" sem data gravada — alimentam o botão
@@ -1639,6 +1713,14 @@ ${txt.trim()}` : txt.trim());
               onClick={() => { setMenuAcao(null); void verificarFechados(); }}
             >
               ✅ Fechar finalizados (Ticket Fechado)
+            </button>
+            <button
+              className="block w-full text-left px-3 py-2 hover:bg-slate-500/10 text-slate-700 dark:text-slate-200 disabled:opacity-50"
+              disabled={fechandoSemVinculo}
+              title="Move para a coluna Ticket Fechado todos os cards sem vínculo a ticket do 360"
+              onClick={() => { setMenuAcao(null); void pedirFecharSemVinculo(); }}
+            >
+              {fechandoSemVinculo ? '📦 Fechando…' : '📥 Fechar sem vínculo a ticket'}
             </button>
           </div>
         </>
