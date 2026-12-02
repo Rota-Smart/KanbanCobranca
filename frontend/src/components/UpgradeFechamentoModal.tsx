@@ -69,7 +69,9 @@ export default function UpgradeFechamentoModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4" onClick={onFechar}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+      {/* Sem clique-fora-para-fechar: fechar aqui = pular o registro do
+          upgrade, então só sai pelos botões (✕ / Cancelar), de propósito. */}
       <form
         className="painel-modal rounded-3xl w-[30rem] max-w-full p-5 shadow-xl space-y-3"
         onClick={(e) => e.stopPropagation()}

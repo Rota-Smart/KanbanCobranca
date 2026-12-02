@@ -926,7 +926,8 @@ export default function App() {
       }
       if (msg.includes('UPGRADE_SEM_REGISTRO')) {
         const nome = snapshot ? Object.values(snapshot).flat().find((t) => t.id === id)?.nomeCliente ?? '' : '';
-        setFilaUpgrades([{ id, nome, snapshot }]);
+        // Acrescenta no fim: substituir descartaria os upgrades já na fila.
+        setFilaUpgrades((atual) => [...atual, { id, nome, snapshot }]);
         return;
       }
       if (snapshot) setBoard(snapshot); // reverte a tela se o backend falhar
@@ -2307,6 +2308,7 @@ ${txt.trim()}` : txt.trim());
 
       {motivoPendente && (
         <MotivoCancelamentoDialog
+          key={motivoPendente.id}
           ticketId={motivoPendente.id}
           nomeCliente={motivoPendente.nome}
           onConfirmado={async () => {
@@ -2336,8 +2338,22 @@ ${txt.trim()}` : txt.trim());
           onFechar={() => {
             if (motivoPendente.snapshot) setBoard(motivoPendente.snapshot);
             else showToast('⚠ Cancelamento continua sem motivo — o card fica onde está.', 5000);
-            setMotivoPendente(null);
-            setFilaMotivos([]);
+            // Fecha só o atual: o resto da fila continua e abre em seguida
+            // (antes limpar a fila inteira e os demais nunca apareciam).
+            const [proximo, ...resto] = filaMotivos;
+            if (proximo) {
+              setFilaMotivos(resto);
+              setMotivoPendente({
+                id: proximo.id,
+                coluna: colunaTicketFechado,
+                posicao: (board[colunaTicketFechado] ?? []).length,
+                snapshot: null,
+                nome: proximo.nome,
+              });
+            } else {
+              setMotivoPendente(null);
+              setFilaMotivos([]);
+            }
           }}
         />
       )}
@@ -2356,6 +2372,7 @@ ${txt.trim()}` : txt.trim());
             const atual = filaUpgrades[0];
             if (atual.snapshot) setBoard(atual.snapshot);
             setFilaUpgrades((f) => f.slice(1));
+            showToast(`⚠ Upgrade de ${atual.nome || `card ${atual.id}`} ficou sem registro — ele continua pendente e o popup volta na próxima verificação.`, 6000);
           }}
         />
       )}
