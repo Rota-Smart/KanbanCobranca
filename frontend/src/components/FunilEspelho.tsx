@@ -131,16 +131,16 @@ export default function FunilEspelho(props: { onFechar: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm flex items-stretch justify-center p-3" onClick={props.onFechar}>
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-stretch justify-center p-3" onClick={props.onFechar}>
       <div
-        className="painel-modal rounded-3xl flex-1 max-w-full flex flex-col overflow-hidden shadow-xl"
+        className="glass-panel flex-1 max-w-full flex flex-col overflow-hidden shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* cabeçalho: título, seletores, resumo */}
-        <div className="flex flex-wrap items-center gap-2 p-4 pb-2 border-b border-white/20 dark:border-white/10">
+        <div className="flex flex-wrap items-center gap-2 p-4 pb-2 border-b border-white/8">
           <h2 className="font-semibold text-lg dark:text-slate-100 mr-2">🧲 Funil do CRM</h2>
           <select
-            className="rounded-lg border border-slate-300/60 dark:border-slate-600/60 bg-white/80 dark:bg-slate-800/80 px-2 py-1 text-sm"
+            className="glass-input px-2 py-1 text-sm"
             value={funilID}
             onChange={(e) => setFunilID(e.target.value)}
             aria-label="Funil"
@@ -152,7 +152,7 @@ export default function FunilEspelho(props: { onFechar: () => void }) {
             ))}
           </select>
           <select
-            className="rounded-lg border border-slate-300/60 dark:border-slate-600/60 bg-white/80 dark:bg-slate-800/80 px-2 py-1 text-sm"
+            className="glass-input px-2 py-1 text-sm"
             value={status}
             onChange={(e) => setStatus(e.target.value as (typeof STATUS)[number])}
             aria-label="Status"
@@ -163,7 +163,7 @@ export default function FunilEspelho(props: { onFechar: () => void }) {
               </option>
             ))}
           </select>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="mono text-xs text-slate-500 dark:text-slate-400">
             {negociacoes.length} {negociacoes.length === 1 ? 'negociação' : 'negociações'}
             {' · '}
             {dinheiro(negociacoes.reduce((s, n) => s + (n.valor_mensal ?? 0), 0))}
@@ -197,7 +197,7 @@ export default function FunilEspelho(props: { onFechar: () => void }) {
             return (
               <div
                 key={et.id}
-                className="rounded-2xl bg-white/40 dark:bg-white/5 border border-white/30 dark:border-white/10 w-64 shrink-0 flex flex-col"
+                className="glass-card w-64 shrink-0 flex flex-col"
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
@@ -208,7 +208,7 @@ export default function FunilEspelho(props: { onFechar: () => void }) {
               >
                 <div className="px-3 py-2 flex items-baseline gap-2">
                   <h3 className="font-semibold text-sm">{et.nome}</h3>
-                  <span className="text-[10px] text-slate-500">{lista.length}</span>
+                  <span className="mono text-[10px] text-slate-500">{lista.length}</span>
                 </div>
                 <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-2">
                   {lista.length === 0 && <p className="text-[11px] text-slate-400 px-1">—</p>}
@@ -221,12 +221,12 @@ export default function FunilEspelho(props: { onFechar: () => void }) {
                         e.dataTransfer.setData('text/titulo', n.titulo || n.cliente_nome);
                         e.dataTransfer.effectAllowed = 'move';
                       }}
-                      className={`rounded-xl bg-white dark:bg-slate-800/90 border p-2 text-xs cursor-grab active:cursor-grabbing shadow-sm ${
+                      className={`glass-card p-2 text-xs cursor-grab active:cursor-grabbing shadow-sm ${
                         n.saude === 'vermelho'
-                          ? 'border-red-300 dark:border-red-500/50'
+                          ? 'border-[#F87171]/50'
                           : n.saude === 'amarelo' || n.esfriando
-                            ? 'border-amber-300 dark:border-amber-500/50'
-                            : 'border-slate-200/80 dark:border-slate-600/60'
+                            ? 'border-[#FBBF24]/50'
+                            : ''
                       } ${movendo === n.id ? 'opacity-50' : ''}`}
                       title="Arraste para outra etapa · clique para abrir no 360"
                       onClick={() => CrmAbrirJanela(`/crm/negociacoes/${n.id}`).catch((e) => setAvisos(String(e)))}
@@ -235,7 +235,7 @@ export default function FunilEspelho(props: { onFechar: () => void }) {
                         <p className="font-medium leading-tight">{n.titulo || n.cliente_nome}</p>
                         {n.exige_acao?.motivos?.length ? (
                           <span
-                            className="shrink-0 rounded-full bg-amber-400/80 text-white text-[9px] font-bold px-1.5 py-0.5"
+                            className="shrink-0 glass-badge selo-warn rounded-full text-[9px] font-bold px-1.5 py-0.5"
                             title={`Exige ação: ${n.exige_acao.motivos.join(', ')}`}
                           >
                             ação
@@ -248,7 +248,7 @@ export default function FunilEspelho(props: { onFechar: () => void }) {
                           {n.unidade_nome}
                           {n.dias_na_etapa != null && n.dias_na_etapa > 0 ? ` · ${n.dias_na_etapa}d na etapa` : ''}
                         </span>
-                        <span>{dinheiro(n.valor_mensal)}</span>
+                        <span className="mono">{dinheiro(n.valor_mensal)}</span>
                       </div>
                     </div>
                   ))}

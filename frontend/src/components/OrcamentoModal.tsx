@@ -77,9 +77,9 @@ export default function OrcamentoModal({ ticket, onFechar }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onFechar}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onFechar}>
       <div
-        className="painel-modal rounded-3xl w-[40rem] max-w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl"
+        className="glass-panel w-[40rem] max-w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
@@ -209,7 +209,7 @@ export default function OrcamentoModal({ ticket, onFechar }: Props) {
             {proposta && (
               <div className="mt-3">
                 <textarea
-                  className="w-full border rounded p-2 text-sm h-52 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+                  className="glass-input w-full p-2 text-sm h-52 dark:text-slate-100"
                   value={proposta}
                   onChange={(e) => setProposta(e.target.value)}
                 />

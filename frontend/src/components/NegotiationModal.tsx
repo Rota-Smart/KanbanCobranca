@@ -70,7 +70,7 @@ function CampoMoeda(props: {
       <span className="text-slate-600 dark:text-slate-300">{props.label}</span>
       <div className="relative">
         <input
-          className={`border rounded px-2 py-1 pr-2 w-full bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 ${props.erro ? 'border-red-400' : ''}`}
+          className={`glass-input px-2 py-1 pr-2 w-full text-slate-800 dark:text-slate-100 ${props.erro ? 'border-red-400' : ''}`}
           inputMode="decimal"
           value={props.value}
           onChange={(e) => props.onChange(e.target.value)}
@@ -633,9 +633,9 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
       : null);
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/30 backdrop-blur-sm" onClick={tentarFechar}>
+    <div className="fixed inset-0 z-40 flex justify-end bg-black/50" onClick={tentarFechar}>
       <aside
-        className="painel-modal rounded-3xl m-3 w-[34rem] max-w-full h-[calc(100%-1.5rem)] overflow-y-auto p-5"
+        className="glass-panel m-3 w-[34rem] max-w-full h-[calc(100%-1.5rem)] overflow-y-auto p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
@@ -808,7 +808,7 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
             <label className="flex flex-col gap-0.5 text-sm">
               <span className="text-slate-600 dark:text-slate-300">Nº de vezes</span>
               <input
-                className={`border rounded px-2 py-1 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 ${erros.vezes ? 'border-red-400' : ''}`}
+                className={`glass-input px-2 py-1 text-slate-800 dark:text-slate-100 ${erros.vezes ? 'border-red-400' : ''}`}
                 inputMode="numeric"
                 value={vezes}
                 onChange={(e) => { setVezes(e.target.value); setSuja(true); }}
@@ -817,7 +817,7 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
             </label>
             <label className="flex flex-col gap-0.5 text-sm">
               <span className="text-slate-600 dark:text-slate-300">Status do acordo</span>
-              <select className="border rounded px-2 py-1 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100" value={status} onChange={(e) => { setStatus(e.target.value); setSuja(true); }}>
+              <select className="glass-input px-2 py-1 text-slate-800 dark:text-slate-100" value={status} onChange={(e) => { setStatus(e.target.value); setSuja(true); }}>
                 {statusValidos.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
@@ -859,7 +859,7 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
                       <label className="flex flex-col gap-0.5 text-xs">
                         <span className="text-slate-600 dark:text-slate-300">Mensalidades de cortesia</span>
                         <select
-                          className="border rounded px-2 py-1 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100"
+                          className="glass-input px-2 py-1 text-slate-800 dark:text-slate-100"
                           value={cortesiaQtd}
                           onChange={(e) => setCortesiaQtd(Number(e.target.value))}
                         >
@@ -871,7 +871,7 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
                       <label className="flex flex-col gap-0.5 text-xs">
                         <span className="text-slate-600 dark:text-slate-300">Diluir em (meses)</span>
                         <select
-                          className="border rounded px-2 py-1 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100"
+                          className="glass-input px-2 py-1 text-slate-800 dark:text-slate-100"
                           value={cortesiaMeses}
                           onChange={(e) => setCortesiaMeses(Number(e.target.value))}
                         >
@@ -979,7 +979,7 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
               <>
                 {proposta.aviso && <p className="text-xs text-amber-700">{proposta.aviso}</p>}
                 <textarea
-                  className="w-full border rounded p-2 text-sm h-64 bg-white/70 dark:bg-slate-800/70 dark:border-slate-600 dark:text-slate-100"
+                  className="glass-input w-full p-2 text-sm h-64 dark:text-slate-100"
                   value={proposta.texto}
                   onChange={(e) => setProposta({ ...proposta, texto: e.target.value })}
                 />
@@ -1090,7 +1090,7 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
                 >
                   <input
                     autoFocus
-                    className="flex-1 border rounded px-2 py-1 text-xs bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100"
+                    className="glass-input flex-1 px-2 py-1 text-xs text-slate-800 dark:text-slate-100"
                     placeholder="nº (sem #), uuid ou URL do ticket"
                     value={entradaVinculo}
                     onChange={(e) => setEntradaVinculo(e.target.value)}
@@ -1340,7 +1340,7 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
             <div className="flex flex-col gap-1.5 bg-white/40 dark:bg-white/5 rounded-lg p-3">
               <div className="flex gap-1.5">
                 <select
-                  className={`border rounded px-2 py-1 text-xs bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 w-32 ${canaisContato.includes(canalContato) ? '' : 'text-slate-400'}`}
+                  className={`glass-input px-2 py-1 text-xs text-slate-800 dark:text-slate-100 w-32 ${canaisContato.includes(canalContato) ? '' : 'text-slate-400'}`}
                   value={canaisContato.includes(canalContato) ? canalContato : '__outro'}
                   onChange={(e) => setCanalContato(e.target.value === '__outro' ? 'outro' : e.target.value)}
                   title="Canal do contato (opcional)"
@@ -1355,7 +1355,7 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
                 {!canaisContato.includes(canalContato) && (
                   <input
                     autoFocus
-                    className="flex-1 min-w-0 border rounded px-2 py-1 text-xs bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100"
+                    className="glass-input flex-1 min-w-0 px-2 py-1 text-xs text-slate-800 dark:text-slate-100"
                     placeholder="Qual canal?"
                     value={canalContato}
                     onChange={(e) => setCanalContato(e.target.value)}
@@ -1363,7 +1363,7 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
                 )}
               </div>
               <textarea
-                className="w-full min-h-16 border rounded-lg p-2 text-xs bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100"
+                className="glass-input w-full min-h-16 p-2 text-xs text-slate-800 dark:text-slate-100"
                 placeholder="Nota do contato (ex.: cliente pediu retorno na sexta)…"
                 value={notaContato}
                 onChange={(e) => setNotaContato(e.target.value)}
@@ -1412,7 +1412,7 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
               Observações internas do card — visíveis só aqui e para o assistente; não vão para o cliente nem para o ticket.
             </p>
             <textarea
-              className="w-full min-h-40 border rounded-lg p-2 text-sm bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100"
+              className="glass-input w-full min-h-40 p-2 text-sm text-slate-800 dark:text-slate-100"
               placeholder="Ex.: cliente pediu para ligar só depois das 18h; prometi retornar sexta."
               value={obsDraft}
               onChange={(e) => {
@@ -1462,7 +1462,7 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
                       <tbody>
                         {faturas.map((f, i) => (
                           <tr key={i} className="border-b border-slate-300/20 text-slate-700 dark:text-slate-200">
-                            <td className="py-1 pr-2 font-mono">{f.NumeroDoc || '—'}</td>
+                            <td className="py-1 pr-2 mono">{f.NumeroDoc || '—'}</td>
                             <td className="py-1 pr-2">{dataBR(f.Vencimento)}</td>
                             <td className="py-1 pr-2 text-right">{brlReais(f.ValorDuplicata)}</td>
                             <td className={`py-1 text-right ${f.DiasAtraso > 0 ? 'text-red-600 dark:text-red-400' : ''}`}>
@@ -1533,9 +1533,9 @@ export default function NegotiationModal({ ticket, podeGerar, preCobranca, onSal
 
       {histAberto &&
         createPortal(
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setHistAberto(false)}>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setHistAberto(false)}>
             <div
-              className="glass w-[34rem] max-w-full max-h-[80vh] overflow-y-auto rounded-xl p-4 shadow-xl"
+              className="glass-panel w-[34rem] max-w-full max-h-[80vh] overflow-y-auto p-4 shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-3">

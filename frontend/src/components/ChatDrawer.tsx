@@ -298,9 +298,9 @@ export default function ChatDrawer(props: {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/30 backdrop-blur-sm" onClick={props.onFechar}>
+    <div className="fixed inset-0 z-40 flex justify-end bg-black/50" onClick={props.onFechar}>
       <aside
-        className="painel-modal rounded-3xl overflow-hidden m-3 h-[calc(100%-1.5rem)] flex relative"
+        className="glass-drawer overflow-hidden m-3 h-[calc(100%-1.5rem)] flex relative"
         style={{ width: largura, maxWidth: '100%' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -382,8 +382,8 @@ export default function ChatDrawer(props: {
             {msgs.map((m, i) => (
               <div key={m.id ?? i} className={m.papel === 'user' ? 'self-end' : 'self-start w-full'}>
                 <div
-                  className={`rounded-lg px-3 py-2 text-sm max-w-[22rem] whitespace-pre-wrap ${
-                    m.papel === 'user' ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100'
+                  className={`px-3 py-2 text-sm max-w-[22rem] whitespace-pre-wrap ${
+                    m.papel === 'user' ? 'glass-card text-white' : 'glass-ia-bubble'
                   }`}
                 >
                   {m.papel === 'assistant' ? textoFormatado(m.conteudo) : m.conteudo}
@@ -481,7 +481,7 @@ export default function ChatDrawer(props: {
               🎤
             </button>
             <input
-              className="flex-1 border rounded px-2 py-1.5 text-sm"
+              className="glass-input flex-1 px-2 py-1.5 text-sm"
               placeholder={
                 gravando
                   ? 'Ouvindo… fale sua mensagem'

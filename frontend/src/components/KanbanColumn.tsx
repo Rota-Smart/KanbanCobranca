@@ -13,6 +13,14 @@ const corPorColuna: Record<string, string> = {
   'Concluído': 'bg-slate-400',
 };
 
+// Cores congeladas do dot (UI_MIGRATION_PLAN.md §1.1): só as colunas com
+// token definido no plano; as demais mantêm a cor Tailwind de corPorColuna.
+const corDotToken: Record<string, string> = {
+  'Fazer contato': 'var(--rs-dim-col)',
+  'Cobrança': 'var(--rs-danger-col)',
+  'Visita Agendada': 'var(--rs-violet-col)',
+};
+
 // Seta de recolher/expandir: chevron que gira, estilo ClickUp.
 function Seta({ aberta }: { aberta: boolean }) {
   return (
@@ -114,7 +122,7 @@ export default function KanbanColumn({ coluna, tickets, ordenacaoModo = 'manual'
 
   if (recolhida) {
     return (
-      <div className="glass-soft rounded-3xl w-12 shrink-0 flex flex-col items-center py-3 gap-3">
+      <div className="glass-col w-12 shrink-0 flex flex-col items-center py-3 gap-3">
         <button
           aria-label={`Expandir coluna ${coluna}`}
           onClick={() => setRecolhida(false)}
@@ -122,7 +130,7 @@ export default function KanbanColumn({ coluna, tickets, ordenacaoModo = 'manual'
         >
           <Seta aberta={false} />
         </button>
-        <span className="titulo-coluna text-white/90 [writing-mode:vertical-rl]">
+        <span className="titulo-coluna mono text-white/90 [writing-mode:vertical-rl]">
           {coluna} ({contagem ?? tickets.length})
         </span>
       </div>
@@ -131,14 +139,18 @@ export default function KanbanColumn({ coluna, tickets, ordenacaoModo = 'manual'
 
   return (
     <div
-      className={`group/coluna glass-soft rounded-3xl w-72 shrink-0 flex flex-col p-3 transition-shadow ${
-        isOver ? 'ring-2 ring-white/70' : ''
-      }`}
+      className={`group/coluna glass-col w-72 shrink-0 flex flex-col p-3 transition-shadow ${
+        coluna === 'Cobrança' ? 'ring-1 ring-red-500/20' : ''
+      } ${isOver ? 'ring-2 ring-white/70' : ''}`}
     >
       <div className="flex items-center justify-between px-1 pb-3 pt-0.5">
         <div className="flex items-center gap-2 min-w-0">
           {alca}
-          <span className={`w-2 h-2 rounded-full shrink-0 ring-2 ring-white/40 ${corPorColuna[coluna] ?? 'bg-slate-300'}`} aria-hidden />
+          <span
+            className={`col-dot shrink-0 ring-2 ring-white/40 ${corPorColuna[coluna] ?? 'bg-slate-300'}`}
+            style={corDotToken[coluna] ? { backgroundColor: corDotToken[coluna] } : undefined}
+            aria-hidden
+          />
           {editando ? (
             <form
               className="flex items-center gap-1 min-w-0"
@@ -148,7 +160,7 @@ export default function KanbanColumn({ coluna, tickets, ordenacaoModo = 'manual'
               }}
             >
               <input
-                className="border-0 rounded-lg px-2 py-1 text-sm bg-white/70 dark:bg-slate-800/70 focus:ring-2 focus:ring-sky-400 outline-none w-40"
+                className="glass-input px-2 py-1 text-sm outline-none w-40"
                 value={nomeNovo}
                 maxLength={40}
                 onChange={(e) => setNomeNovo(e.target.value)}
@@ -159,8 +171,8 @@ export default function KanbanColumn({ coluna, tickets, ordenacaoModo = 'manual'
             </form>
           ) : (
             <>
-              <h2 className="titulo-coluna text-white truncate">{coluna}</h2>
-              <span className="text-xs font-medium text-white/70 shrink-0">
+              <h2 className="titulo-coluna mono text-white truncate">{coluna}</h2>
+              <span className="mono text-xs font-medium text-white/70 shrink-0">
                 ({contagem ?? tickets.length})
               </span>
             </>
@@ -210,7 +222,7 @@ export default function KanbanColumn({ coluna, tickets, ordenacaoModo = 'manual'
             {menuAberto && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setMenuAberto(false)} />
-                <div className="absolute right-0 top-6 z-50 bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl border border-white/60 dark:border-slate-700 rounded-2xl shadow-2xl py-1 w-48 text-sm text-slate-700 dark:text-slate-200">
+                <div className="absolute right-0 top-6 z-50 bg-white/95 dark:bg-slate-800/95 border border-white/60 dark:border-slate-700 rounded-2xl shadow-2xl py-1 w-48 text-sm text-slate-700 dark:text-slate-200">
                   <button
                     className="block w-full text-left px-3 py-1.5 hover:bg-sky-500/10"
                     onClick={() => {
@@ -292,7 +304,7 @@ export default function KanbanColumn({ coluna, tickets, ordenacaoModo = 'manual'
 
       {novoAberto ? (
         <form
-          className="mt-2.5 flex flex-col gap-1.5 glass rounded-2xl p-2"
+          className="mt-2.5 flex flex-col gap-1.5 glass-card p-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (!nome.trim()) return;
@@ -302,7 +314,7 @@ export default function KanbanColumn({ coluna, tickets, ordenacaoModo = 'manual'
           }}
         >
           <input
-            className="border-0 rounded-lg px-2.5 py-1.5 text-sm bg-white/60 dark:bg-slate-800/60 focus:ring-2 focus:ring-sky-400 outline-none placeholder:text-slate-400"
+            className="glass-input px-2.5 py-1.5 text-sm outline-none placeholder:text-slate-400"
             placeholder="Nome do cliente"
             maxLength={120}
             value={nome}
@@ -310,7 +322,7 @@ export default function KanbanColumn({ coluna, tickets, ordenacaoModo = 'manual'
             autoFocus
           />
           <select
-            className="border-0 rounded-lg px-2.5 py-1.5 text-sm bg-white/60 dark:bg-slate-800/60 focus:ring-2 focus:ring-sky-400 outline-none"
+            className="glass-input px-2.5 py-1.5 text-sm outline-none"
             value={tipo}
             onChange={(e) => setTipo(e.target.value)}
           >

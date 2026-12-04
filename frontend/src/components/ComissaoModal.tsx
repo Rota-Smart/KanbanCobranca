@@ -81,9 +81,9 @@ export default function ComissaoModal({ ticket, comissao, onSalvo, onFechar }: P
   const linhaResumo = 'flex items-center justify-between text-xs text-slate-600 dark:text-slate-300';
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={onFechar}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50" onClick={onFechar}>
       <div
-        className="painel-modal rounded-3xl w-[26rem] max-w-full p-4 shadow-xl"
+        className="glass-panel w-[26rem] max-w-full p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
@@ -108,7 +108,7 @@ export default function ComissaoModal({ ticket, comissao, onSalvo, onFechar }: P
               <input
                 inputMode="decimal"
                 placeholder="0,00"
-                className="border rounded px-2 py-1.5 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100"
+                className="glass-input px-2 py-1.5 text-slate-800 dark:text-slate-100"
                 value={servico}
                 onChange={(e) => setServico(e.target.value)}
               />
@@ -118,7 +118,7 @@ export default function ComissaoModal({ ticket, comissao, onSalvo, onFechar }: P
               <input
                 inputMode="decimal"
                 placeholder="0,00"
-                className="border rounded px-2 py-1.5 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100"
+                className="glass-input px-2 py-1.5 text-slate-800 dark:text-slate-100"
                 value={parcela}
                 onChange={(e) => setParcela(e.target.value)}
               />
@@ -129,7 +129,7 @@ export default function ComissaoModal({ ticket, comissao, onSalvo, onFechar }: P
             <span className="text-slate-600 dark:text-slate-300">Data de registro</span>
             <input
               type="date"
-              className="border rounded px-2 py-1.5 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100"
+              className="glass-input px-2 py-1.5 text-slate-800 dark:text-slate-100"
               value={data}
               onChange={(e) => setData(e.target.value)}
             />
@@ -140,7 +140,7 @@ export default function ComissaoModal({ ticket, comissao, onSalvo, onFechar }: P
             <textarea
               rows={2}
               maxLength={250}
-              className="border rounded px-2 py-1.5 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 resize-none"
+              className="glass-input px-2 py-1.5 text-slate-800 dark:text-slate-100 resize-none"
               placeholder="Ex.: upgrade de câmeras, parcela 3 de 6…"
               value={obs}
               onChange={(e) => setObs(e.target.value)}
@@ -150,15 +150,15 @@ export default function ComissaoModal({ ticket, comissao, onSalvo, onFechar }: P
           <div className="rounded-lg bg-slate-100/70 dark:bg-slate-700/40 px-3 py-2 space-y-0.5">
             <p className={linhaResumo}>
               <span>{pctServico}% do serviço</span>
-              <span className="font-mono">{comServico !== null ? formatCents(comServico) : '—'}</span>
+              <span className="mono">{comServico !== null ? formatCents(comServico) : '—'}</span>
             </p>
             <p className={linhaResumo}>
               <span>{pctParcela}% da parcela</span>
-              <span className="font-mono">{comParcela !== null ? formatCents(comParcela) : '—'}</span>
+              <span className="mono">{comParcela !== null ? formatCents(comParcela) : '—'}</span>
             </p>
             <p className="flex items-center justify-between text-sm font-semibold text-emerald-700 dark:text-emerald-300">
               <span>Comissão total</span>
-              <span className="font-mono">{total !== null ? formatCents(total) : '—'}</span>
+              <span className="mono">{total !== null ? formatCents(total) : '—'}</span>
             </p>
           </div>
 

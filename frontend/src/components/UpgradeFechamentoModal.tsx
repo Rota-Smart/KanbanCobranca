@@ -69,11 +69,11 @@ export default function UpgradeFechamentoModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       {/* Sem clique-fora-para-fechar: fechar aqui = pular o registro do
           upgrade, então só sai pelos botões (✕ / Cancelar), de propósito. */}
       <form
-        className="painel-modal rounded-3xl w-[30rem] max-w-full p-5 shadow-xl space-y-3"
+        className="glass-panel w-[30rem] max-w-full p-5 shadow-xl space-y-3"
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
@@ -117,7 +117,7 @@ export default function UpgradeFechamentoModal({
               placeholder="0,00"
               disabled={semVenda}
               autoFocus={!semVenda}
-              className="border rounded px-2 py-1.5 bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100"
+              className="glass-input px-2 py-1.5 text-slate-800 dark:text-slate-100"
               value={venda}
               onChange={(e) => setVenda(e.target.value)}
             />
@@ -128,7 +128,7 @@ export default function UpgradeFechamentoModal({
               inputMode="decimal"
               placeholder="0,00"
               disabled={semVenda}
-              className="border rounded px-2 py-1.5 bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100"
+              className="glass-input px-2 py-1.5 text-slate-800 dark:text-slate-100"
               value={comodato}
               onChange={(e) => setComodato(e.target.value)}
             />
@@ -139,7 +139,7 @@ export default function UpgradeFechamentoModal({
               inputMode="decimal"
               placeholder="0,00"
               disabled={semVenda}
-              className="border rounded px-2 py-1.5 bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100"
+              className="glass-input px-2 py-1.5 text-slate-800 dark:text-slate-100"
               value={servico}
               onChange={(e) => setServico(e.target.value)}
             />
@@ -175,7 +175,7 @@ export default function UpgradeFechamentoModal({
           <span className="text-slate-600 dark:text-slate-300">Observações (opcional)</span>
           <input
             placeholder={semVenda ? 'Motivo do fechamento sem venda…' : 'Detalhes do upgrade…'}
-            className="border rounded px-2 py-1.5 bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100"
+            className="glass-input px-2 py-1.5 text-slate-800 dark:text-slate-100"
             value={obs}
             onChange={(e) => setObs(e.target.value)}
           />

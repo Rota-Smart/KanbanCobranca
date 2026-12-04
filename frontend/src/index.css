@@ -3,6 +3,113 @@
 /* Tema por classe (não por sistema): o app controla com o botão ☀/🌙 */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ===== Design System V2 Aurora Frosted (UI_MIGRATION_PLAN.md §1.1) =====
+   Tokens globais. As telas passam a usá-los nas Fases 2–4. */
+:root {
+  /* Fundo e base */
+  --rs-bg: #0A0B14;
+  --rs-text: #D6D9E0;
+  --rs-text-strong: #FFFFFF;
+  --rs-text-dim: #94A3B8;   /* secundário, AA sobre --rs-bg */
+  --rs-border: rgba(255,255,255,.08);
+  --rs-border-strong: rgba(255,255,255,.14);
+
+  /* Aurora (2 gradientes radiais estáticos, SEM animação) */
+  --rs-aurora-a: rgba(88,101,242,.16);   /* índigo  — topo esquerdo */
+  --rs-aurora-b: rgba(168,85,247,.11);   /* violeta — base direita  */
+
+  /* Estruturais (com blur) */
+  --rs-panel-bg: rgba(20,23,38,.62);
+  --rs-col-bg: rgba(18,21,36,.48);
+  --rs-drawer-bg-top: rgba(23,26,44,.82);
+  --rs-drawer-bg-bot: rgba(16,18,30,.85);
+
+  /* Internos repetidos (SEM blur) */
+  --rs-card-bg: rgba(255,255,255,.05);
+  --rs-card-specular: rgba(160,175,255,.14);   /* borda superior 1px */
+  --rs-card-shadow: 0 2px 8px rgba(0,0,0,.35);
+  --rs-badge-bg: rgba(120,140,255,.08);
+  --rs-badge-border: rgba(140,160,255,.16);
+
+  /* Raios e blur */
+  --rs-radius: 16px;        /* painéis, colunas, drawer */
+  --rs-radius-card: 10px;
+  --rs-radius-badge: 6px;
+  --rs-blur-panel: 18px;
+  --rs-blur-col: 14px;
+  --rs-blur-drawer: 24px;
+
+  /* Semântica (selos/gráficos) */
+  --rs-ok: #4ADE80;    --rs-ok-bg: rgba(34,197,94,.12);    --rs-ok-bd: rgba(34,197,94,.28);
+  --rs-warn: #FBBF24;  --rs-warn-bg: rgba(245,158,11,.14); --rs-warn-bd: rgba(245,158,11,.30);
+  --rs-danger: #F87171;--rs-danger-bg: rgba(239,68,68,.14); --rs-danger-bd: rgba(239,68,68,.32);
+  --rs-info: #7DD3FC;  --rs-info-bg: rgba(56,189,248,.12); --rs-info-bd: rgba(56,189,248,.28);
+  --rs-ia: #A5B4FC;    --rs-ia-bg: rgba(99,102,241,.15);   --rs-ia-bd: rgba(129,140,248,.28);
+  --rs-dim-col: rgba(56,189,248,.7);       /* dot Em contato (glow leve 0 0 8px) */
+  --rs-danger-col: rgba(248,113,113,.7);   /* dot Cobrança */
+  --rs-violet-col: rgba(167,139,250,.7);   /* dot Visita Agendada */
+
+  /* Paleta de gráficos (recharts), ordem fixa das séries */
+  --rs-chart-1: #818CF8;  /* índigo   */
+  --rs-chart-2: #C084FC;  /* violeta  */
+  --rs-chart-3: #38BDF8;  /* céu      */
+  --rs-chart-4: #34D399;  /* esmeralda*/
+  --rs-chart-5: #FBBF24;  /* âmbar    */
+  --rs-chart-6: #F87171;  /* vermelho */
+  --rs-chart-grid: rgba(255,255,255,.06);
+  --rs-chart-axis: #94A3B8;
+}
+
+/* ===== Classes do Design System V2 (UI_MIGRATION_PLAN.md §1.2) =====
+   backdrop-filter SÓ existe nas 3 classes estruturais (.glass-panel,
+   .glass-col, .glass-drawer); internos repetidos usam rgba sólido. */
+@layer components {
+  /* ===== ESTRUTURAIS: ÚNICO lugar onde existe backdrop-blur ===== */
+  .glass-panel  { background: var(--rs-panel-bg); backdrop-filter: blur(var(--rs-blur-panel));
+                  -webkit-backdrop-filter: blur(var(--rs-blur-panel));
+                  border: 1px solid var(--rs-border); border-radius: var(--rs-radius); }
+  .glass-col    { background: var(--rs-col-bg); backdrop-filter: blur(var(--rs-blur-col));
+                  -webkit-backdrop-filter: blur(var(--rs-blur-col));
+                  border: 1px solid var(--rs-border); border-radius: var(--rs-radius); }
+  .glass-drawer { background: linear-gradient(180deg, var(--rs-drawer-bg-top), var(--rs-drawer-bg-bot));
+                  backdrop-filter: blur(var(--rs-blur-drawer)); -webkit-backdrop-filter: blur(var(--rs-blur-drawer));
+                  border-left: 1px solid rgba(139,152,255,.18); border-radius: 16px 0 0 16px; }
+
+  /* Fundo Aurora: aplicar em 1 wrapper absoluto fixo no topo do App (2 divs, pointer-events-none) */
+  .aurora-a { position:absolute; width:900px; height:900px; border-radius:50%; top:-300px; left:-200px;
+              background: radial-gradient(circle, var(--rs-aurora-a), transparent 65%); pointer-events:none; }
+  .aurora-b { position:absolute; width:800px; height:800px; border-radius:50%; bottom:-260px; right:-160px;
+              background: radial-gradient(circle, var(--rs-aurora-b), transparent 65%); pointer-events:none; }
+
+  /* ===== INTERNOS REPETIDOS: SEM blur ===== */
+  .glass-card   { background: var(--rs-card-bg); border: 1px solid var(--rs-border);
+                  border-top-color: var(--rs-card-specular);
+                  box-shadow: var(--rs-card-shadow); border-radius: var(--rs-radius-card); }
+  .glass-badge  { background: var(--rs-badge-bg); border: 1px solid var(--rs-badge-border);
+                  border-radius: var(--rs-radius-badge); }
+  .glass-input  { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.10);
+                  border-radius: 8px; }
+  .glass-input:focus { outline: none; border-color: rgba(139,152,255,.45);
+                  box-shadow: 0 0 0 2px rgba(139,152,255,.15); }
+
+  /* IA — resposta do assistente (destaque V2) */
+  .glass-ia-bubble { background: linear-gradient(135deg, rgba(99,102,241,.20), rgba(168,85,247,.15));
+                  border: 1px solid var(--rs-ia-bd); border-radius: 12px; color: #EEF0FF; }
+
+  /* Selos semânticos */
+  .selo-ok     { background:var(--rs-ok-bg);     color:var(--rs-ok);     border:1px solid var(--rs-ok-bd); }
+  .selo-warn   { background:var(--rs-warn-bg);   color:var(--rs-warn);   border:1px solid var(--rs-warn-bd); }
+  .selo-danger { background:var(--rs-danger-bg); color:var(--rs-danger);border:1px solid var(--rs-danger-bd); }
+  .selo-info   { background:var(--rs-info-bg);   color:var(--rs-info);   border:1px solid var(--rs-info-bd); }
+  .selo-neutro { background:var(--rs-badge-bg);  color:var(--rs-text-dim); border:1px solid var(--rs-badge-border); }
+
+  /* Tipografia numérica */
+  .mono { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  /* Dots de coluna (com glow estático leve) */
+  .col-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+}
+
 /* Modo escuro: textos em tons de branco para melhor visibilidade.
    Cor base clara herdada por elementos sem classe de cor (nav, títulos, botões). */
 .dark { color: #f1f5f9; }
@@ -38,32 +145,6 @@ html.dark body {
     radial-gradient(120% 90% at 85% -10%, rgba(64, 90, 200, 0.35) 0%, rgba(64, 90, 200, 0) 55%),
     radial-gradient(90% 80% at -10% 100%, rgba(30, 45, 120, 0.5) 0%, rgba(30, 45, 120, 0) 60%),
     linear-gradient(160deg, #141d4d 0%, #0e1638 50%, #080d24 100%);
-}
-
-/* ===== Glassmorphism (painéis foscos sobre o fundo azul) ===== */
-.glass {
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(22px) saturate(1.6);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: 0 12px 40px rgba(10, 16, 60, 0.28);
-}
-.glass-soft {
-  background: rgba(255, 255, 255, 0.32);
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 6px 24px rgba(10, 16, 60, 0.18);
-}
-.dark .glass {
-  background: rgba(20, 28, 62, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-}
-.dark .glass-soft {
-  background: rgba(30, 41, 80, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
 }
 
 /* Card estilo delivery: elevação e lift no hover */
@@ -171,19 +252,6 @@ html.dark body {
   font-weight: 700;
 }
 
-/* Card dentro da coluna: vidro mais claro que o painel da coluna,
-   com brilho sutil no topo (como na referência). */
-.card-tile {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(235, 240, 255, 0.68) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-}
-.dark .card-tile {
-  background:
-    linear-gradient(180deg, rgba(51, 65, 120, 0.7) 0%, rgba(30, 41, 85, 0.62) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
 /* ===== Paleta azul-escuro (visual único) =====
    Fundo, painéis, cards, menus e modais em tons de azul-marinho. */
 html.dark body {
@@ -193,18 +261,6 @@ html.dark body {
     radial-gradient(90% 80% at -10% 100%, rgba(25, 50, 140, 0.5) 0%, rgba(25, 50, 140, 0) 60%),
     linear-gradient(160deg, #10215a 0%, #0a1740 50%, #050d28 100%);
 }
-.dark .glass {
-  background: rgba(14, 30, 78, 0.62);
-  border: 1px solid rgba(120, 150, 255, 0.16);
-}
-.dark .glass-soft {
-  background: rgba(18, 38, 96, 0.42);
-  border: 1px solid rgba(120, 150, 255, 0.14);
-}
-.dark .card-tile {
-  background: linear-gradient(180deg, rgba(32, 58, 140, 0.78) 0%, rgba(20, 40, 104, 0.72) 100%);
-  border: 1px solid rgba(130, 160, 255, 0.2);
-}
 /* Superfícies sólidas dos menus, modais e chat: troca cinza por marinho */
 .dark .bg-slate-900, .dark .dark\:bg-slate-900 { background-color: #081436 !important; }
 .dark .dark\:bg-slate-800, .dark .dark\:bg-slate-800\/95 { background-color: rgba(13, 28, 74, 0.97) !important; }
@@ -213,17 +269,6 @@ html.dark body {
 .dark .dark\:border-slate-700, .dark .dark\:border-slate-600, .dark .dark\:border-slate-600\/60 { border-color: rgba(120, 150, 255, 0.22) !important; }
 
 /* ===== Janelas: card completo, chat, configurações e diálogos ===== */
-.painel-modal {
-  background: linear-gradient(170deg, rgba(20, 42, 112, 0.94) 0%, rgba(9, 22, 66, 0.96) 100%);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(130, 160, 255, 0.24);
-  box-shadow: 0 24px 70px rgba(0, 4, 30, 0.65);
-}
-.dark .fixed.inset-0.bg-black\/30,
-.dark .fixed.inset-0.bg-black\/40 {
-  background-color: rgba(3, 9, 34, 0.55);
-}
 .aba-painel {
   padding: 0.4rem 0.8rem;
   border-radius: 0.8rem;
@@ -238,35 +283,28 @@ html.dark body {
   color: #fff;
   box-shadow: inset 0 0 0 1px rgba(170, 195, 255, 0.35), 0 4px 12px rgba(0, 4, 30, 0.35);
 }
-/* Blocos internos viram cards de vidro azul */
-.painel-modal .dark\:bg-white\/5,
-.painel-modal .dark\:bg-slate-700,
-.painel-modal .dark\:bg-slate-700\/50 {
-  background-color: rgba(50, 82, 180, 0.26) !important;
-  border-color: rgba(130, 160, 255, 0.18) !important;
-  border-radius: 1rem;
-}
-.dark .painel-modal input:not([type='checkbox']):not([type='radio']),
-.dark .painel-modal select,
-.dark .painel-modal textarea {
-  background-color: rgba(6, 16, 52, 0.62) !important;
-  border: 1px solid rgba(130, 160, 255, 0.26);
-  border-radius: 0.65rem;
-  color: #f1f5f9;
-  outline: none;
-}
-.dark .painel-modal input:focus,
-.dark .painel-modal select:focus,
-.dark .painel-modal textarea:focus {
-  border-color: rgba(150, 180, 255, 0.75);
-  box-shadow: 0 0 0 3px rgba(100, 135, 255, 0.22);
-}
 .dark select option { background: #0d1c4a; color: #f1f5f9; }
-.dark .painel-modal button:not(.aba-painel).border,
-.dark .painel-modal details { border-color: rgba(130, 160, 255, 0.28); }
-.dark .painel-modal .bg-blue-600 {
-  background-image: linear-gradient(135deg, #5b7cff, #3f55d8);
-  border-color: transparent;
+
+/* ===== Tema base do Design System V2 (UI_MIGRATION_PLAN.md §1.3) =====
+   O app tem modo claro (botão ☀/🌙): o tema congelado entra SOMENTE no escuro
+   (.dark no html). Fica por último para vencer os gradientes azul-marinho
+   legados de cima, sem apagá-los (o modo claro continua intacto). */
+html.dark body {
+  background: var(--rs-bg);
+  color: var(--rs-text);
 }
-.dark .painel-modal .text-red-600,
-.dark .painel-modal .text-red-500 { color: #fca5a5; }
+/* Scrollbar fina do tema escuro: poleiro translúcido, trilha transparente. */
+html.dark {
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+}
+html.dark ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.1);
+  background-clip: content-box;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  background-clip: content-box;
+}

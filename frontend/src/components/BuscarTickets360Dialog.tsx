@@ -41,9 +41,9 @@ export default function BuscarTickets360Dialog(props: { onFechar: () => void }) 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={props.onFechar}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={props.onFechar}>
       <div
-        className="painel-modal rounded-3xl w-[32rem] max-w-full max-h-[80vh] overflow-y-auto p-4 shadow-xl"
+        className="glass-panel w-[32rem] max-w-full max-h-[80vh] overflow-y-auto p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -64,7 +64,7 @@ export default function BuscarTickets360Dialog(props: { onFechar: () => void }) 
           }}
         >
           <input
-            className="flex-1 border rounded px-2 py-1 text-sm"
+            className="glass-input flex-1 px-2 py-1 text-sm"
             placeholder="Nº do ticket (sem #) ou título do ticket"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
@@ -79,7 +79,7 @@ export default function BuscarTickets360Dialog(props: { onFechar: () => void }) 
           </button>
         </form>
 
-        {erro && <p className="mt-2 text-xs text-red-600">{erro}</p>}
+        {erro && <p className="glass-badge selo-danger mt-2 text-xs px-2 py-1">{erro}</p>}
 
         {buscou && resultados.length === 0 && (
           <p className="mt-3 text-sm text-slate-500">Nenhum ticket aberto encontrado.</p>
@@ -87,12 +87,12 @@ export default function BuscarTickets360Dialog(props: { onFechar: () => void }) 
 
         <ul className="mt-3 flex flex-col gap-1">
           {resultados.map((t) => (
-            <li key={t.id} className="border rounded-lg p-2 flex items-center justify-between gap-2">
+            <li key={t.id} className="glass-card p-2 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm font-medium truncate">
                   #{t.numero} · {t.titulo || t.assunto_nome}
                 </p>
-                <p className="text-xs text-slate-500 truncate">
+                <p className="mono text-xs text-slate-500 truncate">
                   {t.solicitante_nome}
                   {t.codigo_service ? ` (cód. ${t.codigo_service})` : ''}
                   {t.status ? ` · ${t.status}` : ''}

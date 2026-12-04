@@ -90,7 +90,7 @@ function Selos({ itens }: { itens: SeloItem[] }) {
         <button
           aria-label={`Mais ${extras} selo(s) — ver todos`}
           title={`Mais ${extras} selo(s) — clique para ver todos`}
-          className="text-[10px] leading-none px-1 py-0.5 rounded-full bg-slate-200/80 text-slate-600 dark:bg-slate-500/25 dark:text-slate-300 hover:bg-slate-300/80 dark:hover:bg-slate-500/40 shrink-0 touch-none"
+          className="glass-badge selo-neutro text-[10px] leading-none px-1.5 py-0.5 shrink-0 touch-none"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
@@ -676,7 +676,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
       titulo: `Ticket 360 #${ticket.ticket360Numero} — clique para abrir no navegador`,
       node: (
         <button
-          className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-indigo-100/80 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200 hover:bg-indigo-200/80"
+          className="glass-badge selo-info mono text-[10px] px-1.5 py-0.5 font-medium"
           onClick={(e) => {
             e.stopPropagation();
             abrirTicket360();
@@ -693,7 +693,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
       icone: '🤝',
       titulo: `Acordo de renegociação salvo (${qtdAcordos})`,
       node: (
-        <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-emerald-100/80 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
+        <span className="glass-badge selo-ok text-[10px] px-1.5 py-0.5 font-medium">
           🤝 {qtdAcordos} acordo{qtdAcordos > 1 ? 's' : ''}
         </span>
       ),
@@ -705,7 +705,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
       icone: '🗒️',
       titulo: ticket.observacoes,
       node: (
-        <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-slate-200/80 text-slate-700 dark:bg-slate-500/25 dark:text-slate-200" title={ticket.observacoes}>
+        <span className="glass-badge selo-neutro text-[10px] px-1.5 py-0.5 font-medium" title={ticket.observacoes}>
           🗒️ obs
         </span>
       ),
@@ -718,7 +718,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
       titulo: `Visita ${visitaResumo(ticket)}${ticket.visitaEndereco ? ` — ${ticket.visitaEndereco}` : ''} — clique para editar`,
       node: (
         <button
-          className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-orange-100/80 text-orange-800 dark:bg-orange-500/20 dark:text-orange-200 hover:bg-orange-200/80"
+          className="glass-badge selo-info mono text-[10px] px-1.5 py-0.5 font-medium"
           onClick={(e) => {
             e.stopPropagation();
             onAgendarVisita?.(ticket);
@@ -738,7 +738,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
         : `Comissão a receber: ${formatCents(comissao.comissaoCents)} — clique para editar`,
       node: (
         <button
-          className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${comissao.recebido ? 'bg-emerald-100/80 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200' : 'bg-teal-100/80 text-teal-800 dark:bg-teal-500/20 dark:text-teal-200'} hover:brightness-95`}
+          className={`glass-badge mono text-[10px] px-1.5 py-0.5 font-medium hover:brightness-95 ${comissao.recebido ? 'selo-ok' : 'selo-warn'}`}
           onClick={(e) => {
             e.stopPropagation();
             if (!comissao.recebido) onEditarComissao(ticket);
@@ -755,10 +755,10 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
     const rotuloRes = isPerda ? 'Perda' : isRev ? 'Reversão' : 'Em tratamento';
     const iconeRes = isPerda ? '📉' : isRev ? '↩️' : '⏳';
     const corBadge = isPerda
-      ? 'bg-red-100/90 text-red-800 dark:bg-red-500/20 dark:text-red-200 border border-red-200/50 dark:border-red-500/30'
+      ? 'selo-danger'
       : isRev
-      ? 'bg-emerald-100/90 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200 border border-emerald-200/50 dark:border-emerald-500/30'
-      : 'bg-amber-100/90 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200 border border-amber-200/50 dark:border-amber-500/30';
+      ? 'selo-ok'
+      : 'selo-warn';
 
     selosResumo.push({
       key: 'cancelamento',
@@ -766,7 +766,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
       titulo: `Cancelamento [${rotuloRes}]: ${cancelamento.motivo}`,
       node: (
         <span
-          className={`text-[11px] px-2 py-0.5 rounded-full font-medium inline-flex items-center gap-1 max-w-[14rem] truncate ${corBadge}`}
+          className={`glass-badge text-[10px] px-1.5 py-0.5 font-medium inline-flex items-center gap-1 max-w-[14rem] truncate ${corBadge}`}
           title={`Cancelamento [${rotuloRes}]: ${cancelamento.motivo}`}
         >
           <span>{iconeRes}</span>
@@ -782,7 +782,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
       <div
         ref={setNodeRef}
         style={{ transform: CSS.Translate.toString(transform), transition }}
-        className={`glass card-tile card-delivery rounded-2xl relative overflow-hidden text-sm cursor-pointer ${isDragging ? 'opacity-50 scale-95' : ''} ${selecionado ? 'ring-2 ring-indigo-500' : ''}`}
+        className={`glass-card card-delivery relative overflow-hidden text-sm cursor-pointer ${isDragging ? 'opacity-50 scale-95' : ''} ${selecionado ? 'ring-2 ring-indigo-500' : ''}`}
         {...attributes}
         {...listeners}
         onClick={onAbrir}
@@ -799,7 +799,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
           >
             {iniciais(ticket.nomeCliente || '?')}
           </div>
-          <span className="font-semibold text-slate-800 dark:text-slate-100 truncate flex-1 min-w-0">
+          <span className="font-semibold text-[12px] text-slate-100 truncate flex-1 min-w-0">
             {ticket.nomeCliente || 'Sem nome'}
           </span>
           <Selos itens={selosMin} />
@@ -824,7 +824,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`glass card-tile card-delivery rounded-2xl relative overflow-hidden text-sm ${isDragging ? 'opacity-50 scale-95' : ''} ${selecionado ? 'ring-2 ring-indigo-500' : ''}`}
+      className={`glass-card card-delivery relative overflow-hidden text-sm ${isDragging ? 'opacity-50 scale-95' : ''} ${selecionado ? 'ring-2 ring-indigo-500' : ''}`}
       {...attributes}
       {...listeners}
       onClick={onAbrir}
@@ -837,11 +837,11 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
       <div className="px-3.5 pt-3 pb-2.5">
         <div className="flex items-start justify-between gap-1">
           <div className="min-w-0">
-            <span className="font-medium text-[15px] text-slate-800 dark:text-slate-100 break-words leading-snug block">
+            <span className="font-medium text-[12px] text-slate-100 break-words leading-snug block">
               {ticket.nomeCliente || 'Sem nome'}
             </span>
             {ticket.codService && (
-              <span className="text-[11px] text-slate-500 font-mono">#{ticket.codService}</span>
+              <span className="mono text-[10px] text-slate-400">#{ticket.codService}</span>
             )}
           </div>
           <div className="flex items-center gap-1 shrink-0 -mr-0.5">

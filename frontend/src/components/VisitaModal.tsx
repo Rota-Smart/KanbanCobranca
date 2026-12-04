@@ -66,7 +66,7 @@ function Calendario({ selecionada, aoEscolher, onFechar }: CalendarioProps) {
   return (
     <div
       ref={ref}
-      className="absolute z-50 mt-2 left-0 w-72 p-3 painel-modal rounded-2xl shadow-xl"
+      className="absolute z-50 mt-2 left-0 w-72 p-3 glass-panel shadow-xl"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex items-center justify-between mb-2">
@@ -237,9 +237,9 @@ export default function VisitaModal({ ticket, onSalvo, onFechar }: Props) {
     : '';
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={onFechar}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50" onClick={onFechar}>
       <div
-        className="painel-modal rounded-3xl w-[26rem] max-w-full p-4 shadow-xl"
+        className="glass-panel w-[26rem] max-w-full p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
@@ -263,7 +263,7 @@ export default function VisitaModal({ ticket, onSalvo, onFechar }: Props) {
               <span className="text-slate-600 dark:text-slate-300">Dia</span>
               <button
                 type="button"
-                className={`text-left border rounded px-2 py-1.5 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 hover:border-sky-400 transition ${data ? '' : 'text-slate-400 dark:text-slate-500'}`}
+                className={`glass-input text-left px-2 py-1.5 text-slate-800 dark:text-slate-100 hover:border-sky-400 transition ${data ? '' : 'text-slate-400 dark:text-slate-500'}`}
                 onClick={() => setCalendarioAberto((v) => !v)}
               >
                 {dataExtenso || 'Escolher data…'}
@@ -282,7 +282,7 @@ export default function VisitaModal({ ticket, onSalvo, onFechar }: Props) {
             <label className="flex flex-col gap-0.5 text-sm w-28">
               <span className="text-slate-600 dark:text-slate-300">Turno</span>
               <select
-                className="border rounded px-2 py-1.5 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100"
+                className="glass-input px-2 py-1.5 text-slate-800 dark:text-slate-100"
                 value={turno}
                 onChange={(e) => setTurno(e.target.value)}
               >
@@ -296,7 +296,7 @@ export default function VisitaModal({ ticket, onSalvo, onFechar }: Props) {
               <span className="text-slate-600 dark:text-slate-300">Horário</span>
               <input
                 type="time"
-                className="border rounded px-2 py-1.5 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100"
+                className="glass-input px-2 py-1.5 text-slate-800 dark:text-slate-100"
                 value={hora}
                 onChange={(e) => setHora(e.target.value)}
               />
@@ -330,7 +330,7 @@ export default function VisitaModal({ ticket, onSalvo, onFechar }: Props) {
             <textarea
               rows={3}
               maxLength={250}
-              className="border rounded px-2 py-1.5 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 resize-none"
+              className="glass-input px-2 py-1.5 text-slate-800 dark:text-slate-100 resize-none"
               placeholder={carregando ? 'Buscando o endereço do cadastro…' : 'Endereço do cadastro do cliente ou outro'}
               value={endereco}
               onChange={(e) => setEndereco(e.target.value)}

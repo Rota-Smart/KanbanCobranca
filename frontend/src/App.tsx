@@ -1389,9 +1389,15 @@ ${txt.trim()}` : txt.trim());
 
   return (
     <div className="h-screen flex gap-3 p-3 text-slate-800 dark:text-slate-100">
+      {/* Fundo Aurora (UI_MIGRATION_PLAN.md §1.3): puramente decorativo,
+          estático, sem interação. */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="aurora-a" />
+        <div className="aurora-b" />
+      </div>
       {/* Barra lateral de ícones (rail), como na referência: atalhos das
           ferramentas que antes ficavam enfileiradas no header. */}
-      <aside className="w-16 shrink-0 rounded-3xl flex flex-col items-center py-4 gap-2 bg-white/10 dark:bg-white/5 border border-white/20 dark:border-white/10 backdrop-blur-xl shadow-[0_12px_40px_rgba(10,16,60,0.3)]">
+      <aside className="glass-panel w-16 shrink-0 flex flex-col items-center py-4 gap-2 shadow-[0_12px_40px_rgba(10,16,60,0.3)]">
         <div
           className="w-9 h-9 rounded-2xl bg-gradient-to-br from-white/90 to-indigo-200/80 shadow-inner mb-3 flex items-center justify-center text-[11px] font-black text-indigo-700 select-none"
           title="RotaSuite"
@@ -1456,7 +1462,7 @@ ${txt.trim()}` : txt.trim());
         >
           📅
           {visitasProximas.length > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow">
+            <span className="mono absolute -top-0.5 -right-0.5 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow">
               {visitasProximas.length}
             </span>
           )}
@@ -1481,7 +1487,7 @@ ${txt.trim()}` : txt.trim());
         <>
           <div className="fixed inset-0 z-[100]" onClick={() => setMenuGrupo(null)} />
           <div
-            className="fixed z-[101] rounded-2xl text-xs bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl border border-white/60 dark:border-slate-600/60 shadow-2xl overflow-y-auto max-h-[70vh] min-w-[15rem] py-1"
+            className="fixed z-[101] rounded-2xl text-xs glass-panel shadow-2xl overflow-y-auto max-h-[70vh] min-w-[15rem] py-1"
             style={{ left: menuGrupoPos.x, top: Math.min(menuGrupoPos.y, window.innerHeight - 320) }}
           >
             {menuGrupo === 'pesquisa' && (
@@ -1617,7 +1623,7 @@ ${txt.trim()}` : txt.trim());
         <>
           <div className="fixed inset-0 z-[100]" onClick={() => setMenuVisitas(null)} />
           <div
-            className="fixed z-[101] rounded-2xl text-xs bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl border border-white/60 dark:border-slate-600/60 shadow-2xl overflow-y-auto max-h-[60vh] min-w-[16rem] py-1"
+            className="fixed z-[101] rounded-2xl text-xs glass-panel shadow-2xl overflow-y-auto max-h-[60vh] min-w-[16rem] py-1"
             style={{ left: menuVisitas.x, top: Math.min(menuVisitas.y, window.innerHeight - 200) }}
           >
             <p className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Visitas agendadas</p>
@@ -1699,7 +1705,7 @@ ${txt.trim()}` : txt.trim());
         <>
           <div className="fixed inset-0 z-[100]" onClick={() => setMenuAcao(null)} />
           <div
-            className="fixed z-[101] rounded-2xl text-xs bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl border border-white/60 dark:border-slate-600/60 shadow-2xl overflow-y-auto max-h-[60vh] min-w-[14rem] py-1"
+            className="fixed z-[101] rounded-2xl text-xs glass-panel shadow-2xl overflow-y-auto max-h-[60vh] min-w-[14rem] py-1"
             style={{ left: menuAcao.x, top: menuAcao.y }}
           >
             <p className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ações de ticket</p>
@@ -1728,7 +1734,7 @@ ${txt.trim()}` : txt.trim());
       )}
 
       <main className="flex-1 min-w-0 flex flex-col gap-3">
-      <header className="glass rounded-2xl px-5 py-3 flex items-center gap-4 flex-wrap">
+      <header className="glass-panel px-5 py-3 flex items-center gap-4 flex-wrap">
         <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white whitespace-nowrap">
           Kanban de Cobrança
         </h1>
@@ -1769,7 +1775,7 @@ ${txt.trim()}` : txt.trim());
           )}
           {filtroAtivo && (
             <>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="mono text-xs text-slate-500 dark:text-slate-400">
                 {visiveis} de {totalCards} cards
               </span>
               <button
@@ -1861,7 +1867,7 @@ ${txt.trim()}` : txt.trim());
           qualquer item; cada linha abre o card no modal e itens de coluna
           também focam a coluna. ✕ fecha só nesta sessão. */}
       {(visitasHoje.length > 0 || filaTemItens) && !painelFilaFechado && (
-        <div className="glass rounded-2xl px-4 py-2.5 text-sm border border-amber-400/40 dark:border-amber-300/30 bg-amber-500/10 dark:bg-amber-400/10">
+        <div className="glass-card rounded-2xl px-4 py-2.5 text-sm border border-amber-400/40 dark:border-amber-300/30 bg-amber-500/10 dark:bg-amber-400/10">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-amber-800 dark:text-amber-200">
               ☀️ Fila do dia
@@ -1965,7 +1971,7 @@ ${txt.trim()}` : txt.trim());
           visitas, discreto — ver (abre o texto aqui mesmo), copiar e enviar
           por WhatsApp (wa.me no navegador padrão). */}
       {bannerRelatorio && (
-        <div className="glass rounded-2xl px-4 py-2.5 text-sm border border-emerald-400/40 dark:border-emerald-300/30 bg-emerald-500/10 dark:bg-emerald-400/10">
+        <div className="glass-card rounded-2xl px-4 py-2.5 text-sm border border-emerald-400/40 dark:border-emerald-300/30 bg-emerald-500/10 dark:bg-emerald-400/10">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-emerald-800 dark:text-emerald-200">
               📊 Resumo da semana pronto
@@ -2111,7 +2117,7 @@ ${txt.trim()}` : txt.trim());
       </main>
 
       {selecao.size > 0 && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[95] glass rounded-2xl shadow-xl px-3 py-2 flex flex-wrap items-center gap-2 text-sm max-w-[95vw]">
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[95] glass-card rounded-2xl shadow-xl px-3 py-2 flex flex-wrap items-center gap-2 text-sm max-w-[95vw]">
           <span className="font-semibold text-slate-700 dark:text-slate-100 whitespace-nowrap">
             {selecao.size} selecionado{selecao.size > 1 ? 's' : ''}
           </span>
@@ -2191,11 +2197,11 @@ ${txt.trim()}` : txt.trim());
 
       {historicoAberto && (
         <div
-          className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4"
           onClick={() => setHistoricoAberto(false)}
         >
           <div
-            className="painel-modal rounded-3xl w-[26rem] max-w-full max-h-[70vh] flex flex-col"
+            className="glass-panel w-[26rem] max-w-full max-h-[70vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
@@ -2241,7 +2247,7 @@ ${txt.trim()}` : txt.trim());
                     >
                       <span className="font-medium">{h.cliente || `card ${h.cardId}`}</span>
                       {h.ticketNumero ? <span className="text-slate-500"> · #{h.ticketNumero}</span> : null}
-                      <span className="block text-xs text-slate-500 dark:text-slate-400">
+                      <span className="mono block text-xs text-slate-500 dark:text-slate-400">
                         movido em {new Date(h.movidoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </button>
@@ -2302,11 +2308,11 @@ ${txt.trim()}` : txt.trim());
 
       {comissoesAberto && (
         <div
-          className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4"
           onClick={() => setComissoesAberto(false)}
         >
           <div
-            className="painel-modal rounded-3xl w-[26rem] max-w-full max-h-[70vh] flex flex-col"
+            className="glass-panel w-[26rem] max-w-full max-h-[70vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
@@ -2348,7 +2354,7 @@ ${txt.trim()}` : txt.trim());
                         <span className="min-w-0 truncate text-slate-700 dark:text-slate-200" title={c.observacoes || nomeDe(c.ticketId)}>
                           ⏳ {c.dataRegistro || '—'} · {nomeDe(c.ticketId)}
                         </span>
-                        <span className="font-mono text-teal-700 dark:text-teal-300 shrink-0">
+                        <span className="mono text-teal-700 dark:text-teal-300 shrink-0">
                           {formatCents(c.comissaoCents)}
                         </span>
                       </div>
@@ -2361,7 +2367,7 @@ ${txt.trim()}` : txt.trim());
                         <span className="min-w-0 truncate text-slate-500 dark:text-slate-400" title={c.observacoes || nomeDe(c.ticketId)}>
                           ✅ {c.recebidoEm} · {nomeDe(c.ticketId)}
                         </span>
-                        <span className="font-mono shrink-0">{formatCents(c.comissaoCents)}</span>
+                        <span className="mono shrink-0">{formatCents(c.comissaoCents)}</span>
                       </div>
                     ))}
                   </>
@@ -2472,7 +2478,7 @@ ${txt.trim()}` : txt.trim());
       )}
 
       {avisoAtualiza && (
-        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-[100] glass text-slate-800 dark:text-slate-100 text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-3">
+        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-[100] glass-panel text-slate-800 dark:text-slate-100 text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-3">
           {avisoAtualiza.progresso >= 0 ? (
             <span>Baixando atualização {avisoAtualiza.versao}{avisoAtualiza.progresso > 0 ? ` — ${avisoAtualiza.progresso}%` : '…'}</span>
           ) : (
@@ -2490,7 +2496,7 @@ ${txt.trim()}` : txt.trim());
         </div>
       )}
       {prontaAtualiza && (
-        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-[100] glass text-slate-800 dark:text-slate-100 text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-3">
+        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-[100] glass-panel text-slate-800 dark:text-slate-100 text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-3">
           <span>Versão <b>{prontaAtualiza}</b> baixada. Reiniciar agora para atualizar?</span>
           <button
             className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-500"
@@ -2511,7 +2517,7 @@ ${txt.trim()}` : txt.trim());
         </div>
       )}
       {toast && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] glass text-slate-800 dark:text-slate-100 text-sm px-4 py-2.5 rounded-xl shadow-lg">
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] glass-panel text-slate-800 dark:text-slate-100 text-sm px-4 py-2.5 rounded-xl shadow-lg">
           {toast}
         </div>
       )}

@@ -156,9 +156,9 @@ export default function FidelidadeDashboard(props: { onFechar: () => void }) {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={props.onFechar}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={props.onFechar}>
       <div
-        className="painel-modal rounded-3xl w-[46rem] max-w-full max-h-[85vh] overflow-y-auto p-5 shadow-xl"
+        className="glass-panel w-[46rem] max-w-full max-h-[85vh] overflow-y-auto p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -177,7 +177,7 @@ export default function FidelidadeDashboard(props: { onFechar: () => void }) {
           }}
         >
           <input
-            className="flex-1 border rounded px-2 py-1 text-sm"
+            className="glass-input flex-1 px-2 py-1 text-sm"
             placeholder="Buscar base no 360: nome, cidade ou código do cliente"
             value={termo}
             onChange={(e) => setTermo(e.target.value)}
@@ -188,7 +188,7 @@ export default function FidelidadeDashboard(props: { onFechar: () => void }) {
           </button>
         </form>
 
-        {erro && <p className="mt-2 text-xs text-red-600">{erro}</p>}
+        {erro && <p className="glass-badge selo-danger mt-2 text-xs px-2 py-1">{erro}</p>}
 
         {clientes !== null && (
           <>
@@ -198,14 +198,14 @@ export default function FidelidadeDashboard(props: { onFechar: () => void }) {
                 <button
                   key={c.chave}
                   onClick={() => clicarCard(c.chave)}
-                  className={`rounded-2xl border p-3 text-left transition-colors ${
+                  className={`glass-panel p-3 text-left transition-colors ${
                     filtro === c.chave
-                      ? 'border-blue-400/70 bg-blue-500/10'
-                      : 'border-white/60 dark:border-slate-600/60 hover:bg-slate-500/10'
+                      ? 'border-indigo-400/60'
+                      : 'hover:bg-white/5'
                   }`}
                 >
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{c.rotulo}</p>
-                  <p className={`text-2xl font-bold ${c.cor}`}>{c.valor}</p>
+                  <p className={`mono text-2xl font-bold ${c.cor}`}>{c.valor}</p>
                 </button>
               ))}
             </div>
@@ -215,21 +215,21 @@ export default function FidelidadeDashboard(props: { onFechar: () => void }) {
               <div className="mt-4">
                 <div className="flex justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   <span>Distribuição por status</span>
-                  <span>
+                  <span className="mono">
                     {pctAtivos}% ativos · {100 - pctAtivos}% inativos
                   </span>
                 </div>
                 <div className="mt-1 flex h-3 w-full overflow-hidden rounded-full bg-slate-300/40 dark:bg-slate-700/40">
-                  <div className="bg-emerald-500" style={{ width: `${pctAtivos}%` }} />
-                  <div className="bg-rose-500" style={{ width: `${100 - pctAtivos}%` }} />
+                  <div className="bg-[#4ADE80]" style={{ width: `${pctAtivos}%` }} />
+                  <div className="bg-[#F87171]" style={{ width: `${100 - pctAtivos}%` }} />
                 </div>
                 <div className="mt-1 flex gap-4 text-xs text-slate-500 dark:text-slate-400">
                   <span>
-                    <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 mr-1" />
+                    <span className="inline-block h-2 w-2 rounded-full bg-[#4ADE80] mr-1" />
                     Ativos ({resumo.ativos})
                   </span>
                   <span>
-                    <span className="inline-block h-2 w-2 rounded-full bg-rose-500 mr-1" />
+                    <span className="inline-block h-2 w-2 rounded-full bg-[#F87171] mr-1" />
                     Inativos ({resumo.inativos})
                   </span>
                 </div>
@@ -276,7 +276,7 @@ export default function FidelidadeDashboard(props: { onFechar: () => void }) {
             {/* Progresso da leitura dos contratos (ordens de fidelidade). */}
             {leitura && (
               <div className="mt-2 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <span>
+                <span className="mono">
                   lendo contratos {leitura.feitas}/{leitura.total}…
                 </span>
                 <button
@@ -303,14 +303,14 @@ export default function FidelidadeDashboard(props: { onFechar: () => void }) {
                   const ct = contratos[String(r.CodCliente)];
                   const tempo = ct?.PrimeiraAssinatura ? formatTempoContrato(ct.MesesDeContrato) : '';
                   return (
-                    <li key={r.CodCliente} className="border rounded-lg">
+                    <li key={r.CodCliente} className="glass-card">
                       <button
-                        className="w-full text-left p-2 flex items-center justify-between gap-2 hover:bg-slate-500/10"
+                        className="w-full text-left p-2 flex items-center justify-between gap-2 hover:bg-slate-500/10 rounded-[10px]"
                         onClick={() => setExpandido(aberto ? null : r.CodCliente)}
                       >
                         <div className="min-w-0">
                           <p className="text-sm font-medium truncate dark:text-slate-100">{r.Nome}</p>
-                          <p className="text-xs text-slate-500">
+                          <p className="mono text-xs text-slate-500">
                             #{r.CodCliente} · {r.Cidade || '—'}
                             {r.CGCCPF ? ` · ${r.CGCCPF}` : ' · sem CPF/CNPJ'}
                           </p>
@@ -319,7 +319,7 @@ export default function FidelidadeDashboard(props: { onFechar: () => void }) {
                           {/* Tempo de contrato, quando já foi lido ("há 2a 3m"). */}
                           {ordensContrato.includes(ordem) && (
                             <span
-                              className="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-300"
+                              className="glass-badge selo-info mono rounded-full px-2 py-0.5 text-[10px] font-semibold"
                               title={ct?.PrimeiraAssinatura ? `Primeira assinatura: ${ct.PrimeiraAssinatura}` : ''}
                             >
                               {ct === undefined ? '…' : tempo ? `há ${tempo}` : '—'}
@@ -327,7 +327,7 @@ export default function FidelidadeDashboard(props: { onFechar: () => void }) {
                           )}
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                              ativo ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                              ativo ? 'glass-badge selo-ok' : 'glass-badge selo-danger'
                             }`}
                           >
                             {situacaoCurta(r)}
@@ -338,20 +338,20 @@ export default function FidelidadeDashboard(props: { onFechar: () => void }) {
                       {aberto && (
                         <div className="border-t px-3 py-2 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <p>CPF/CNPJ: {r.CGCCPF || '—'}</p>
-                          <p>
+                          <p className="mono">CPF/CNPJ: {r.CGCCPF || '—'}</p>
+                          <p className="mono">
                             Fone: {r.Fone1 || '—'} · Celular: {r.Celular || '—'}
                           </p>
                           {ct?.PrimeiraAssinatura ? (
-                            <p>
+                            <p className="mono">
                               Primeiro contrato: {ct.PrimeiraAssinatura}
                               {ct.ContratoAtual ? ` · ${ct.ContratoAtual}` : ''}
                               {ct.ContratoPrazo > 0 ? ` (${ct.ContratoPrazo}m)` : ''} · tempo de contrato: {tempo ? `há ${tempo}` : '—'}
                             </p>
                           ) : (
-                            <p>Primeiro contrato: {ct === undefined ? 'não lido' : '—'}</p>
+                            <p className="mono">Primeiro contrato: {ct === undefined ? 'não lido' : '—'}</p>
                           )}
-                            <p className="truncate">
+                            <p className="mono truncate">
                               Endereço: {r.Endereco || '—'}
                               {r.NumEndereco ? `, ${r.NumEndereco}` : ''} · {r.Cidade || '—'}
                               {r.Estado ? `/${r.Estado}` : ''}

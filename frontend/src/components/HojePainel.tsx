@@ -11,11 +11,11 @@ type Hoje = main.Hoje;
 
 function Kpi({ titulo, valor, sub, icone, alerta }: { titulo: string; valor: string; sub?: string; icone: string; alerta?: boolean }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl p-4 border border-white/60 dark:border-white/10 bg-white/70 dark:bg-slate-800/60">
+    <div className="glass-panel relative overflow-hidden p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">{titulo}</p>
-          <p className={`text-2xl font-black tracking-tight mt-1 truncate ${alerta ? 'text-orange-600 dark:text-orange-400' : 'text-slate-800 dark:text-white'}`}>{valor}</p>
+          <p className={`mono text-2xl font-black tracking-tight mt-1 truncate ${alerta ? 'text-orange-600 dark:text-orange-400' : 'text-slate-800 dark:text-white'}`}>{valor}</p>
           {sub && <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">{sub}</p>}
         </div>
         <div className="w-10 h-10 rounded-xl bg-white/80 dark:bg-white/10 shadow-sm flex items-center justify-center text-lg shrink-0">{icone}</div>
@@ -26,7 +26,7 @@ function Kpi({ titulo, valor, sub, icone, alerta }: { titulo: string; valor: str
 
 function Bloco({ titulo, nota, children }: { titulo: string; nota?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl p-4 border border-white/60 dark:border-white/10 bg-white/70 dark:bg-slate-800/60">
+    <div className="glass-card p-4">
       <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{titulo}</p>
       {nota && <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">{nota}</p>}
       {children}
@@ -40,7 +40,7 @@ function Tabela({ colunas, linhas, vazio }: { colunas: string[]; linhas: (string
     <div className="max-h-56 overflow-auto -mx-1 px-1">
       <table className="w-full text-xs">
         <thead>
-          <tr className="text-slate-500 dark:text-slate-400 border-b border-slate-300/60 dark:border-slate-600/60">
+          <tr className="text-slate-400 border-b border-white/10 bg-white/5">
             {colunas.map((c) => (
               <th key={c} className="text-left py-1.5 pr-3 font-medium">{c}</th>
             ))}
@@ -48,9 +48,9 @@ function Tabela({ colunas, linhas, vazio }: { colunas: string[]; linhas: (string
         </thead>
         <tbody>
           {linhas.map((l, i) => (
-            <tr key={i} className="border-b border-slate-200/70 dark:border-slate-700/60">
+            <tr key={i} className={`border-b border-white/8 hover:bg-white/[.06] ${i % 2 === 1 ? 'bg-white/[.03]' : ''}`}>
               {l.map((c, j) => (
-                <td key={j} className={`py-1.5 pr-3 ${j === 0 ? 'text-slate-800 dark:text-slate-100' : 'text-slate-600 dark:text-slate-300'}`}>{c}</td>
+                <td key={j} className={`py-1.5 pr-3 ${j === 0 ? 'text-slate-800 dark:text-slate-100' : 'text-slate-600 dark:text-slate-300 mono'}`}>{c}</td>
               ))}
             </tr>
           ))}
@@ -89,7 +89,7 @@ export default function HojePainel() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+        <span className="mono text-[11px] text-slate-500 dark:text-slate-400">
           {h ? `atualizado agora · ${h.atualizadoEm ? new Date(h.atualizadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}` : ''}
         </span>
         <span className="flex-1" />

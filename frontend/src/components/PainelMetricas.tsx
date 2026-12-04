@@ -42,8 +42,8 @@ interface KpiCardProps {
 function KpiCard({ titulo, valor, subtitulo, icone, destaque, gradiente }: KpiCardProps) {
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg border border-white/60 dark:border-white/10 ${
-        gradiente || 'bg-white/70 dark:bg-slate-800/60'
+      className={`glass-panel relative overflow-hidden p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
+        gradiente || ''
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -51,7 +51,7 @@ function KpiCard({ titulo, valor, subtitulo, icone, destaque, gradiente }: KpiCa
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
             {titulo}
           </p>
-          <p className={`text-2xl font-black tracking-tight mt-1 truncate ${destaque || 'text-slate-800 dark:text-white'}`}>
+          <p className={`mono text-2xl font-black tracking-tight mt-1 truncate ${destaque || 'text-slate-800 dark:text-white'}`}>
             {valor}
           </p>
           {subtitulo && (
@@ -99,7 +99,7 @@ export default function PainelMetricas(props: {
   const conteudo = (
     <div className="space-y-5">
       {erro && (
-        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm">
+        <div className="glass-badge selo-danger p-3 rounded-xl text-sm">
           {erro}
         </div>
       )}
@@ -170,8 +170,8 @@ export default function PainelMetricas(props: {
           {/* Seção Gráfica e Distribuição */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Cards por Coluna (Barras de Distribuição) */}
-            <div className="rounded-2xl p-4 bg-white/70 dark:bg-slate-800/60 border border-white/60 dark:border-white/10 shadow-sm flex flex-col">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-200/50 dark:border-slate-700/50">
+            <div className="glass-card p-4 shadow-sm flex flex-col">
+              <div className="flex items-center justify-between pb-2 border-b border-white/8">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-2">
                   <span>📊</span> Distribuição por Coluna
                 </h3>
@@ -192,8 +192,8 @@ export default function PainelMetricas(props: {
                           {c.coluna}
                         </span>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-slate-400">{pct}%</span>
-                          <span className="font-bold text-slate-900 dark:text-white px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-[11px]">
+                          <span className="mono text-[10px] text-slate-400">{pct}%</span>
+                          <span className="glass-badge selo-neutro mono font-bold px-2 py-0.5 rounded-full text-[11px]">
                             {c.total}
                           </span>
                         </div>
@@ -214,8 +214,8 @@ export default function PainelMetricas(props: {
             </div>
 
             {/* Tempo Médio por Coluna (Identificação de Gargalos) */}
-            <div className="rounded-2xl p-4 bg-white/70 dark:bg-slate-800/60 border border-white/60 dark:border-white/10 shadow-sm flex flex-col">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-200/50 dark:border-slate-700/50">
+            <div className="glass-card p-4 shadow-sm flex flex-col">
+              <div className="flex items-center justify-between pb-2 border-b border-white/8">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-2">
                   <span>⏱️</span> Gargalos e Tempo Médio
                 </h3>
@@ -233,8 +233,8 @@ export default function PainelMetricas(props: {
                           {t.coluna}
                         </span>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-slate-400">{t.cards} cards</span>
-                          <span className={`font-bold text-[11px] ${isGargalo ? 'text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-white'}`}>
+                          <span className="mono text-[10px] text-slate-400">{t.cards} cards</span>
+                          <span className={`mono font-bold text-[11px] ${isGargalo ? 'text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-white'}`}>
                             {formatarTempo(t.mediaSegundos)}
                           </span>
                         </div>
@@ -266,12 +266,12 @@ export default function PainelMetricas(props: {
   if (props.embutido) return conteudo;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={props.onFechar}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={props.onFechar}>
       <div
-        className="painel-modal rounded-3xl w-[58rem] max-w-[96vw] max-h-[90vh] overflow-y-auto p-6 shadow-2xl"
+        className="glass-panel w-[58rem] max-w-[96vw] max-h-[90vh] overflow-y-auto p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-200/50 dark:border-slate-700/50">
+        <div className="flex items-center justify-between pb-3 mb-2 border-b border-white/8">
           <h2 className="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
             <span>📊</span> Painel Executivo do Quadro
           </h2>

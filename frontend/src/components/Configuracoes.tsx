@@ -78,14 +78,14 @@ function SecaoProvedorPago(props: {
       <StatusChave tem={props.temChave} />
       <div className="mt-2 flex flex-col gap-2">
         <input
-          className="border rounded px-2 py-1 text-sm"
+          className="glass-input px-2 py-1 text-sm"
           type="password"
           placeholder={props.placeholderChave}
           value={chave}
           onChange={(e) => setChave(e.target.value)}
         />
         <input
-          className="border rounded px-2 py-1 text-sm"
+          className="glass-input px-2 py-1 text-sm"
           placeholder={props.placeholderModelo}
           value={modelo}
           onChange={(e) => setModelo(e.target.value)}
@@ -561,9 +561,9 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={props.onFechar}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={props.onFechar}>
       <div
-        className="painel-modal rounded-3xl w-[36rem] max-w-full max-h-[85vh] overflow-y-auto p-5 shadow-xl"
+        className="glass-panel w-[36rem] max-w-full max-h-[85vh] overflow-y-auto p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -574,7 +574,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
         </div>
 
         {/* Sessão Rota 360 */}
-        <section className="mt-4 border rounded-lg p-3">
+        <section className="mt-4 glass-card p-3">
           <h3 className="text-sm font-semibold text-slate-700">Sessão do 360 (rotagroup)</h3>
           <p className="text-xs text-slate-500 mt-1">
             Clique em <b>Conectar</b>: o app abre o site do 360 numa guia do Chrome. Faça login lá
@@ -607,7 +607,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
           </div>
           <div className="mt-2 flex gap-1">
             <input
-              className="flex-1 border rounded px-2 py-1 text-sm"
+              className="flex-1 glass-input px-2 py-1 text-sm"
               placeholder="Colar cookie da sessão (fallback)"
               value={cookieTxt}
               onChange={(e) => setCookieTxt(e.target.value)}
@@ -619,7 +619,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
         </section>
 
         {/* IA (Groq ou DeepInfra) */}
-        <section className="mt-3 border rounded-lg p-3">
+        <section className="mt-3 glass-card p-3">
           <h3 className="text-sm font-semibold text-slate-700">IA (polimento e assistente)</h3>
           <div className="mt-2 flex items-center gap-2 text-sm">
             <span className="text-slate-600">Provedor:</span>
@@ -656,8 +656,8 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
           )}
           {usoGroq && (cfg?.provedor === 'groq' || cfg?.provedor === 'auto') && (
             <p className="text-xs text-slate-500 mt-1">
-              Uso hoje: <strong>{usoGroq.requisicoes}</strong> requisições ·{' '}
-              <strong>{Math.round((usoGroq.promptTokens + usoGroq.completionTokens) / 100) / 10}k</strong> tokens{' '}
+              Uso hoje: <strong className="mono">{usoGroq.requisicoes}</strong> requisições ·{' '}
+              <strong className="mono">{Math.round((usoGroq.promptTokens + usoGroq.completionTokens) / 100) / 10}k</strong> tokens{' '}
               <span className="text-slate-400">(limites do plano free: 1.000 req/dia, 200k tokens/dia)</span>
             </p>
           )}
@@ -670,14 +670,14 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
               <StatusChave tem={!!cfg?.deepInfraTemChave} />
               <div className="mt-2 flex flex-col gap-2">
                 <input
-                  className="border rounded px-2 py-1 text-sm"
+                  className="glass-input px-2 py-1 text-sm"
                   type="password"
                   placeholder="Chave da API DeepInfra"
                   value={chaveDI}
                   onChange={(e) => setChaveDI(e.target.value)}
                 />
                 <input
-                  className="border rounded px-2 py-1 text-sm"
+                  className="glass-input px-2 py-1 text-sm"
                   placeholder="Modelo (padrão: meta-llama/Llama-3.3-70B-Instruct)"
                   value={modeloDI}
                   onChange={(e) => setModeloDI(e.target.value)}
@@ -750,7 +750,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
               <div className="mt-2 flex flex-col gap-2">
                 <div className="flex gap-2">
                   <select
-                    className="border rounded px-2 py-1 text-sm flex-1 min-w-0"
+                    className="glass-input px-2 py-1 text-sm flex-1 min-w-0"
                     value={cfg?.cloudflareModelo ?? ''}
                     onChange={(e) => trocarModeloCF(e.target.value)}
                     disabled={salvando}
@@ -787,13 +787,13 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
                   </summary>
                   <div className="mt-2 flex flex-col gap-2">
                     <input
-                      className="border rounded px-2 py-1 text-sm"
+                      className="glass-input px-2 py-1 text-sm"
                       placeholder="Account ID da conta Cloudflare (32 caracteres)"
                       value={contaCF}
                       onChange={(e) => setContaCF(e.target.value)}
                     />
                     <input
-                      className="border rounded px-2 py-1 text-sm"
+                      className="glass-input px-2 py-1 text-sm"
                       type="password"
                       placeholder="Token da API Cloudflare"
                       value={chaveCF}
@@ -858,14 +858,14 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
               />
               <div className="mt-2 flex flex-col gap-2">
                 <input
-                  className="border rounded px-2 py-1 text-sm"
+                  className="glass-input px-2 py-1 text-sm"
                   type="password"
                   placeholder="Chave da API (gsk_…)"
                   value={chave}
                   onChange={(e) => setChave(e.target.value)}
                 />
                 <input
-                  className="border rounded px-2 py-1 text-sm"
+                  className="glass-input px-2 py-1 text-sm"
                   placeholder={cfg?.groqModelo || 'Modelo'}
                   value={modelo}
                   onChange={(e) => setModelo(e.target.value)}
@@ -925,7 +925,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
                   )}
                   <div className="mt-1 flex gap-2">
                     <input
-                      className="border rounded px-2 py-1 text-sm flex-1"
+                      className="glass-input px-2 py-1 text-sm flex-1"
                       type="password"
                       placeholder="Adicionar outra chave (gsk_…)"
                       value={chaveExtra}
@@ -953,7 +953,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
           )}
           <div className="mt-2 flex gap-1">
             <input
-              className="border rounded px-2 py-1 text-sm"
+              className="glass-input px-2 py-1 text-sm"
               placeholder="Seu nome no 360 (como aparece nas suas respostas)"
               value={autorTxt}
               onChange={(e) => setAutorTxt(e.target.value)}
@@ -997,7 +997,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
         </section>
 
         {/* Histórico do assistente (auditoria append-only) */}
-        <section className="mt-3 border rounded-lg p-3">
+        <section className="mt-3 glass-card p-3">
           <h3 className="text-sm font-semibold text-slate-700">Histórico do assistente</h3>
           <p className="text-xs text-slate-500 mt-1">
             Toda mensagem enviada ao assistente fica registrada — inclusive de conversas apagadas: o
@@ -1024,7 +1024,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
         </section>
 
         {/* Relatório do período (números do banco local, sem IA) */}
-        <section className="mt-3 border rounded-lg p-3">
+        <section className="mt-3 glass-card p-3">
           <h3 className="text-sm font-semibold text-slate-700">Resumo do período</h3>
           <p className="text-xs text-slate-500 mt-1">
             Texto pronto para colar no WhatsApp/e-mail com os números do período: acordos fechados,
@@ -1033,7 +1033,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
           </p>
           <div className="mt-2 flex gap-2">
             <select
-              className="border rounded px-2 py-1 text-sm"
+              className="glass-input px-2 py-1 text-sm"
               value={periodoRelatorio}
               onChange={(e) => setPeriodoRelatorio(e.target.value as 'hoje' | '7' | '30')}
             >
@@ -1095,7 +1095,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
           {textoRelatorio && (
             <textarea
               readOnly
-              className="mt-2 w-full border rounded p-2 text-sm h-40 font-mono"
+              className="mt-2 w-full glass-input p-2 text-sm h-40 font-mono"
               value={textoRelatorio}
             />
           )}
@@ -1104,7 +1104,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
           <div className="mt-3 border-t pt-3">
             <div className="flex flex-wrap items-center gap-2">
               <input
-                className="flex-1 min-w-[14rem] border rounded px-2 py-1 text-sm"
+                className="flex-1 min-w-[14rem] glass-input px-2 py-1 text-sm"
                 placeholder="WhatsApp do dono (só dígitos, com DDI+DDD — ex.: 5511999998888)"
                 value={whatsappDono}
                 onChange={(e) => setWhatsappDono(e.target.value)}
@@ -1134,7 +1134,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
                 <ul className="mt-1 flex flex-col gap-1">
                   {historicoResumos.map((r) => (
                     <li key={r.quando} className="flex items-center gap-2 text-xs">
-                      <span className="text-slate-500">{r.quando}</span>
+                      <span className="mono text-slate-500">{r.quando}</span>
                       <button
                         className="text-indigo-700 dark:text-indigo-300 hover:underline"
                         title="Mostrar este resumo no campo acima"
@@ -1162,14 +1162,14 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
         </section>
 
         {/* Parâmetros de negociação */}
-        <section className="mt-3 border rounded-lg p-3">
+        <section className="mt-3 glass-card p-3">
           <h3 className="text-sm font-semibold text-slate-700">Parâmetros de negociação</h3>
           <p className="text-xs text-slate-500 mt-1">
             Regras usadas pela IA ao polir a proposta (limites de desconto, entrada mínima etc.).
             Aceita texto digitado ou arquivo pdf/docx/txt.
           </p>
           <textarea
-            className="mt-2 w-full border rounded p-2 text-sm h-24"
+              className="mt-2 w-full glass-input p-2 text-sm h-24"
             placeholder="Ex.: entrada mínima de 20%; máximo de 12x; clientes com mais de 1 ano podem receber 1 mensalidade de cortesia…"
             value={paramTexto}
             onChange={(e) => setParamTexto(e.target.value)}
@@ -1193,7 +1193,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
                   <div className="min-w-0">
                     <p className="font-medium">
                       {p.fonte === 'arquivo' ? `📎 ${p.nomeArquivo || 'arquivo'}` : '✏️ Texto'}
-                      <span className="ml-2 text-slate-400">{p.createdAt?.slice(0, 10)}</span>
+                      <span className="mono ml-2 text-slate-400">{p.createdAt?.slice(0, 10)}</span>
                     </p>
                     <p className="text-slate-500 line-clamp-2 whitespace-pre-wrap">{p.conteudo.slice(0, 160)}</p>
                   </div>
@@ -1206,7 +1206,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
           )}
         </section>
         {/* Conta do RotaSuite — Etapa 4 */}
-        <section className="mt-3 border rounded-lg p-3">
+        <section className="mt-3 glass-card p-3">
           <h3 className="text-sm font-semibold text-slate-700">Conectar à conta</h3>
           <p className="text-xs text-slate-500 mt-1">
             No site do RotaSuite, peça o código de pareamento e digite aqui.
@@ -1230,7 +1230,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
           ) : (
             <div className="mt-2 flex gap-2">
               <input
-                className="border rounded px-2 py-1 text-sm"
+                className="glass-input px-2 py-1 text-sm"
                 placeholder="Código do site"
                 value={codigoConta}
                 onChange={(e) => setCodigoConta(e.target.value)}
@@ -1247,7 +1247,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
         </section>
 
         {/* Sincronização */}
-        <section className="mt-3 border rounded-lg p-3">
+        <section className="mt-3 glass-card p-3">
           <h3 className="text-sm font-semibold text-slate-700">Sincronização (GitHub)</h3>
           <p className="text-xs text-slate-500 mt-1">
             Envia o banco do Kanban para o repositório privado <code>banco-de-dados</code> e baixa
@@ -1255,7 +1255,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
             conexão com a conta estar validada; depois será desligado. Crie um token em{' '}
             github.com/settings/tokens (clássico, escopo <strong>repo</strong>) e cole abaixo.
             {syncInfo?.temRemoto && (
-              <> Última versão no repo: <strong>{syncInfo.remotoQuando}</strong>.</>
+              <> Última versão no repo: <strong className="mono">{syncInfo.remotoQuando}</strong>.</>
             )}
           </p>
           {syncInfo?.pendenteBaixar && (
@@ -1265,14 +1265,14 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
           )}
           <div className="mt-2 flex flex-col gap-2">
             <input
-              className="border rounded px-2 py-1 text-sm"
+              className="glass-input px-2 py-1 text-sm"
               type="password"
               placeholder="Token do GitHub (ghp_…, escopo repo)"
               value={syncToken}
               onChange={(e) => setSyncToken(e.target.value)}
             />
             <input
-              className="border rounded px-2 py-1 text-sm"
+              className="glass-input px-2 py-1 text-sm"
               placeholder={syncInfo?.repo || 'luisboneta/banco-de-dados'}
               value={syncRepo}
               onChange={(e) => setSyncRepo(e.target.value)}
@@ -1313,20 +1313,20 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
         </section>
 
         {/* Nuvem (Supabase) — Etapa 1 do RotaSuite Web */}
-        <section className="mt-3 border rounded-lg p-3">
+        <section className="mt-3 glass-card p-3">
           <h3 className="text-sm font-semibold text-slate-700">Nuvem (site RotaSuite)</h3>
           <p className="text-xs text-slate-500 mt-1">
             Sobe os dados deste PC para o banco na nuvem, que alimenta o site{' '}
             <strong>360.foundrycode.com.br</strong>. Pode repetir quando quiser: o envio mais recente
             vale.
             {nuvemInfo?.ultimoEnvio && (
-              <> Último envio: <strong>{nuvemInfo.ultimoEnvio}</strong> ({nuvemInfo.ultimoTotal} registros).</>
+              <> Último envio: <strong className="mono">{nuvemInfo.ultimoEnvio}</strong> ({nuvemInfo.ultimoTotal} registros).</>
             )}
           </p>
           <div className="mt-2 flex flex-col gap-2">
             {!nuvemInfo?.configurado && (
               <input
-                className="border rounded px-2 py-1 text-sm"
+                className="glass-input px-2 py-1 text-sm"
                 type="password"
                 placeholder="Conexão da nuvem (postgresql://…)"
                 value={nuvemDSN}
@@ -1356,7 +1356,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
         </section>
 
         {/* Diagnóstico remoto: sobe o app.log para o repositório de sync */}
-        <section className="mt-3 border rounded-lg p-3">
+        <section className="mt-3 glass-card p-3">
           <h3 className="text-sm font-semibold text-slate-700">Diagnóstico (log)</h3>
           <p className="text-xs text-slate-500 mt-1">
             Envia o fim do registro de atividades (app.log) para a nuvem, para análise quando algo
@@ -1391,7 +1391,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
         </section>
 
         {/* Planilha da calculadora de orçamentos */}
-        <section className="mt-3 border rounded-lg p-3">
+        <section className="mt-3 glass-card p-3">
           <h3 className="text-sm font-semibold text-slate-700">Planilha da calculadora (orçamentos)</h3>
           <p className="text-xs text-slate-500 mt-1">
             Planilha .xlsx com os preços usados no botão 🧮 Orçamento e no assistente (abas = tipos
@@ -1406,7 +1406,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
         </section>
 
         {/* Voz do assistente (fala→texto local via Whisper) */}
-        <section className="mt-3 border rounded-lg p-3">
+        <section className="mt-3 glass-card p-3">
           <h3 className="text-sm font-semibold text-slate-700">Voz do assistente (fala→texto)</h3>
           <p className="text-xs text-slate-500 mt-1">
             O botão 🎤 no chat grava sua fala e transcreve <strong>localmente</strong> com Whisper
@@ -1417,7 +1417,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
         </section>
 
         {/* Atualizações */}
-        <section className="mt-3 border rounded-lg p-3">
+        <section className="mt-3 glass-card p-3">
           <h3 className="text-sm font-semibold text-slate-700">Atualizações</h3>
           <p className="text-xs text-slate-500 mt-1">
             O app busca a versão nova em um repositório GitHub (branch de release
@@ -1425,7 +1425,7 @@ export default function Configuracoes(props: { onFechar: () => void; onToast: (m
           </p>
           <div className="mt-2 flex gap-1">
             <input
-              className="flex-1 border rounded px-2 py-1 text-sm"
+              className="flex-1 glass-input px-2 py-1 text-sm"
               placeholder="URL da fonte (branch release)"
               value={fonte}
               onChange={(e) => setFonte(e.target.value)}

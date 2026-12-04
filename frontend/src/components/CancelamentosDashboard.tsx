@@ -63,7 +63,8 @@ interface Cancelamento {
   criadoEm: string;
 }
 
-const CORES = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
+// Paleta congelada (--rs-chart-1..6, ordem fixa das séries).
+const CORES = ['#818CF8', '#C084FC', '#38BDF8', '#34D399', '#FBBF24', '#F87171'];
 
 // Nomes longos de motivo comprimem os gráficos (a legenda/eixo come o espaço
 // da pizza e das barras): encurta nos rótulos; o nome completo fica no tooltip.
@@ -88,13 +89,13 @@ interface KpiCardProps {
 
 function KpiCard({ titulo, valor, subtitulo, icone, destaque }: KpiCardProps) {
   return (
-    <div className="relative overflow-hidden rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg border border-white/60 dark:border-white/10 bg-white/70 dark:bg-slate-800/60">
+    <div className="glass-panel relative overflow-hidden p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
             {titulo}
           </p>
-          <p className={`text-2xl font-black tracking-tight mt-1 truncate ${destaque || 'text-slate-800 dark:text-white'}`}>
+          <p className={`mono text-2xl font-black tracking-tight mt-1 truncate ${destaque || 'text-slate-800 dark:text-white'}`}>
             {valor}
           </p>
           {subtitulo && (
@@ -252,10 +253,10 @@ export default function CancelamentosDashboard(props: {
     <div className="space-y-5">
       {avisoSite && (
         <div
-          className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+          className={`flex items-start justify-between gap-2 rounded-xl px-3 py-2 text-xs ${
             avisoSite.ok
-              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-              : 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300'
+              ? 'glass-badge selo-ok'
+              : 'glass-badge selo-danger'
           }`}
         >
           <span>{avisoSite.ok ? '✅ ' : '⚠️ '}{avisoSite.mensagem}</span>
@@ -269,7 +270,7 @@ export default function CancelamentosDashboard(props: {
         </div>
       )}
       {/* Barra de Filtro de Período e Ação de Importar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200/50 dark:border-slate-700/50">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-white/8">
         <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-500/10 dark:bg-white/5">
           {PERIODOS.map((p) => (
             <button
@@ -301,7 +302,7 @@ export default function CancelamentosDashboard(props: {
           >
             <span
               className="relative inline-block rounded-full transition"
-              style={{ height: 18, width: 32, background: todos ? '#f59e0b' : 'rgba(148,163,184,.6)' }}
+              style={{ height: 18, width: 32, background: todos ? '#FBBF24' : 'rgba(148,163,184,.6)' }}
             >
               <span
                 className="absolute rounded-full bg-white shadow transition-all"
@@ -322,7 +323,7 @@ export default function CancelamentosDashboard(props: {
 
       {/* Painel do Importador / Análise */}
       {importador && (
-        <div className="p-4 rounded-2xl border border-indigo-500/20 bg-indigo-500/5 space-y-3">
+        <div className="glass-card p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
               <span>📋</span> Importador Inteligente de Cancelamentos
@@ -343,7 +344,7 @@ export default function CancelamentosDashboard(props: {
             <code>NOME - MOTIVO</code> (em tratamento com ticket em aberto).
           </p>
           <textarea
-            className="w-full h-36 rounded-xl border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-850 p-2.5 text-xs font-mono focus:ring-2 focus:ring-indigo-400 outline-none"
+            className="glass-input w-full h-36 p-2.5 text-xs font-mono"
             placeholder={'CLIENTE EXEMPLO - TROCA DE ENDERECO - CANCELADO\nOUTRO CLIENTE - PREÇO'}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
@@ -352,20 +353,20 @@ export default function CancelamentosDashboard(props: {
           {previa && (
             <div className="space-y-3 pt-2">
               <div className="grid grid-cols-4 gap-2 text-center text-xs">
-                <div className="rounded-xl bg-red-500/10 p-2 border border-red-500/20">
-                  <div className="text-lg font-black text-red-600 dark:text-red-400">{previa.cancelados?.length ?? 0}</div>
+                <div className="glass-badge selo-danger rounded-xl p-2">
+                  <div className="mono text-lg font-black">{previa.cancelados?.length ?? 0}</div>
                   <div className="text-[10px] text-slate-500">📉 Cancelados</div>
                 </div>
-                <div className="rounded-xl bg-emerald-500/10 p-2 border border-emerald-500/20">
-                  <div className="text-lg font-black text-emerald-600 dark:text-emerald-400">{previa.revertidos?.length ?? 0}</div>
+                <div className="glass-badge selo-ok rounded-xl p-2">
+                  <div className="mono text-lg font-black">{previa.revertidos?.length ?? 0}</div>
                   <div className="text-[10px] text-slate-500">↩️ Revertidos</div>
                 </div>
-                <div className="rounded-xl bg-amber-500/10 p-2 border border-amber-500/20">
-                  <div className="text-lg font-black text-amber-600 dark:text-amber-400">{previa.tratamento?.length ?? 0}</div>
+                <div className="glass-badge selo-warn rounded-xl p-2">
+                  <div className="mono text-lg font-black">{previa.tratamento?.length ?? 0}</div>
                   <div className="text-[10px] text-slate-500">⏳ Em tratamento</div>
                 </div>
-                <div className="rounded-xl bg-slate-500/10 p-2 border border-slate-500/20">
-                  <div className="text-lg font-black text-slate-700 dark:text-slate-300">{previa.totalLinhas ?? 0}</div>
+                <div className="glass-badge selo-neutro rounded-xl p-2">
+                  <div className="mono text-lg font-black">{previa.totalLinhas ?? 0}</div>
                   <div className="text-[10px] text-slate-500">Total Linhas</div>
                 </div>
               </div>
@@ -376,7 +377,7 @@ export default function CancelamentosDashboard(props: {
                     Coluna de destino dos "Em tratamento":
                   </span>
                   <select
-                    className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs outline-none"
+                    className="glass-input px-3 py-1.5 text-xs outline-none"
                     value={colunaTratamento}
                     onChange={(e) => setColunaTratamento(e.target.value)}
                   >
@@ -395,7 +396,7 @@ export default function CancelamentosDashboard(props: {
                   </p>
                   <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
                     {previa.semCard.map((x) => (
-                      <div key={x.linha} className="flex items-center justify-between gap-2 text-xs bg-white/60 dark:bg-slate-800/60 p-1.5 rounded-lg">
+                      <div key={x.linha} className="glass-card flex items-center justify-between gap-2 text-xs p-1.5">
                         <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
                           {x.nome}
                         </span>
@@ -403,7 +404,7 @@ export default function CancelamentosDashboard(props: {
                           <input
                             type="text"
                             placeholder="Cód. Service"
-                            className="w-24 px-2 py-0.5 rounded border text-xs bg-white dark:bg-slate-900"
+                            className="glass-input mono w-24 px-2 py-0.5 text-xs"
                             id={`cod-semcard-${x.linha}`}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') {
@@ -435,13 +436,13 @@ export default function CancelamentosDashboard(props: {
           )}
 
           {resumo && (
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-300">
+            <div className="glass-badge selo-ok p-3 rounded-xl text-xs">
               ✅ {resumo.registrados ?? 0} registrados · {resumo.movidos ?? 0} movidos · {resumo.importados ?? 0} criados do 360 · {resumo.jaFechados ?? 0} já na coluna.
             </div>
           )}
 
           {erroImport && (
-            <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-600 dark:text-red-400">
+            <div className="glass-badge selo-danger p-2.5 rounded-xl text-xs">
               {erroImport}
             </div>
           )}
@@ -466,7 +467,7 @@ export default function CancelamentosDashboard(props: {
       )}
 
       {erro && (
-        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm">
+        <div className="glass-badge selo-danger p-3 rounded-xl text-sm">
           {erro}
         </div>
       )}
@@ -525,8 +526,8 @@ export default function CancelamentosDashboard(props: {
               {/* Gráficos Interativos Power BI */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Donut Chart com Drill-down */}
-                <div className="rounded-2xl p-4 bg-white/70 dark:bg-slate-800/60 border border-white/60 dark:border-white/10 shadow-sm flex flex-col">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200/50 dark:border-slate-700/50">
+                <div className="glass-card p-4 shadow-sm flex flex-col">
+                  <div className="flex items-center justify-between pb-2 border-b border-white/8">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-2">
                       <span>🍩</span> Composição por Motivo
                     </h3>
@@ -553,7 +554,15 @@ export default function CancelamentosDashboard(props: {
                               <Cell key={i} fill={CORES[i % CORES.length]} />
                             ))}
                           </Pie>
-                          <Tooltip />
+                          <Tooltip
+                            contentStyle={{
+                              background: 'rgba(20,23,38,.92)',
+                              border: '1px solid rgba(255,255,255,.14)',
+                              borderRadius: 8,
+                            }}
+                            labelStyle={{ color: '#D6D9E0' }}
+                            itemStyle={{ color: '#D6D9E0' }}
+                          />
                         </PieChart>
                       </ResponsiveContainer>
                     </div>
@@ -575,14 +584,14 @@ export default function CancelamentosDashboard(props: {
                               style={{ background: CORES[i % CORES.length] }}
                             />
                             <span className="min-w-0 break-words text-slate-700 dark:text-slate-200">{x.motivo}</span>
-                            <span className="ml-auto pl-1 text-slate-400 shrink-0 font-semibold">{x.total}</span>
+                            <span className="mono ml-auto pl-1 text-slate-400 shrink-0 font-semibold">{x.total}</span>
                           </button>
                         </li>
                       ))}
                     </ul>
                   </div>
                   {motivoAberto && (
-                    <div className="mt-3 p-2.5 rounded-xl bg-slate-500/10 dark:bg-white/5 border border-slate-200/50 dark:border-slate-700/50 max-h-40 overflow-y-auto">
+                    <div className="mt-3 p-2.5 rounded-xl bg-slate-500/10 dark:bg-white/5 border border-white/8 max-h-40 overflow-y-auto">
                       <div className="flex items-center justify-between mb-1 text-[11px] font-bold text-slate-700 dark:text-slate-200">
                         <span>Clientes: {motivoAberto}</span>
                         <span className="text-[10px] text-slate-400">{detalhe.length} ocorrência(s)</span>
@@ -599,7 +608,7 @@ export default function CancelamentosDashboard(props: {
                             <span className="truncate font-medium text-slate-700 dark:text-slate-300">
                               {t?.nomeCliente ?? `Card #${c.ticketId}`}
                             </span>
-                            <span className={`text-[11px] font-semibold ${c.resultado === 'reversao' ? 'text-emerald-600' : 'text-red-500'}`}>
+                            <span className={`text-[11px] font-semibold px-1.5 py-0.5 ${c.resultado === 'reversao' ? 'glass-badge selo-ok' : 'glass-badge selo-danger'}`}>
                               {c.resultado === 'reversao' ? '↩️ Reversão' : '📉 Perda'}
                             </span>
                           </button>
@@ -610,8 +619,8 @@ export default function CancelamentosDashboard(props: {
                 </div>
 
                 {/* Gráfico de Barras Segmentadas */}
-                <div className="rounded-2xl p-4 bg-white/70 dark:bg-slate-800/60 border border-white/60 dark:border-white/10 shadow-sm flex flex-col">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200/50 dark:border-slate-700/50">
+                <div className="glass-card p-4 shadow-sm flex flex-col">
+                  <div className="flex items-center justify-between pb-2 border-b border-white/8">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-2">
                       <span>📊</span> Reversão × Perda por Motivo
                     </h3>
@@ -620,22 +629,30 @@ export default function CancelamentosDashboard(props: {
                   <div className="mt-2 h-72">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={barraEncurtada} layout="vertical" margin={{ left: 10, right: 10 }} barCategoryGap="25%">
-                        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                        <XAxis type="number" allowDecimals={false} fontSize={10} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,.06)" />
+                        <XAxis type="number" allowDecimals={false} fontSize={10} tick={{ fill: '#94A3B8' }} />
                         <YAxis
                           type="category"
                           dataKey="motivo"
                           width={200}
                           interval={0}
                           fontSize={10}
-                          tick={{ fill: '#888' }}
+                          tick={{ fill: '#94A3B8' }}
                           tickFormatter={(v: unknown) => encurtaNome(String(v ?? ''), 30)}
                         />
-                        <Tooltip />
+                        <Tooltip
+                          contentStyle={{
+                            background: 'rgba(20,23,38,.92)',
+                            border: '1px solid rgba(255,255,255,.14)',
+                            borderRadius: 8,
+                          }}
+                          labelStyle={{ color: '#D6D9E0' }}
+                          itemStyle={{ color: '#D6D9E0' }}
+                        />
                         <Legend wrapperStyle={{ fontSize: 11 }} />
-                        <Bar dataKey="reversao" name="Reversão" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} />
-                        <Bar dataKey="perda" name="Perda" stackId="a" fill="#ef4444" radius={[0, 0, 0, 0]} />
-                        <Bar dataKey="tratamento" name="Em tratamento" stackId="a" fill="#f59e0b" radius={[0, 4, 4, 0]} />
+                        <Bar dataKey="reversao" name="Reversão" stackId="a" fill="#818CF8" radius={[0, 0, 0, 0]} />
+                        <Bar dataKey="perda" name="Perda" stackId="a" fill="#C084FC" radius={[0, 0, 0, 0]} />
+                        <Bar dataKey="tratamento" name="Em tratamento" stackId="a" fill="#38BDF8" radius={[0, 4, 4, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -644,8 +661,8 @@ export default function CancelamentosDashboard(props: {
 
               {/* Tendência Diária (Série Temporal) */}
               {m.serie.length > 1 && (
-                <div className="rounded-2xl p-4 bg-white/70 dark:bg-slate-800/60 border border-white/60 dark:border-white/10 shadow-sm">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200/50 dark:border-slate-700/50">
+                <div className="glass-card p-4 shadow-sm">
+                  <div className="flex items-center justify-between pb-2 border-b border-white/8">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-2">
                       <span>📈</span> Evolução Temporal dos Cancelamentos
                     </h3>
@@ -654,13 +671,21 @@ export default function CancelamentosDashboard(props: {
                   <div className="mt-2 h-56">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={m.serie} margin={{ left: -10, right: 10 }}>
-                        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                        <XAxis dataKey="dia" fontSize={10} tick={{ fill: '#888' }} />
-                        <YAxis allowDecimals={false} fontSize={10} tick={{ fill: '#888' }} />
-                        <Tooltip />
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,.06)" />
+                        <XAxis dataKey="dia" fontSize={10} tick={{ fill: '#94A3B8' }} />
+                        <YAxis allowDecimals={false} fontSize={10} tick={{ fill: '#94A3B8' }} />
+                        <Tooltip
+                          contentStyle={{
+                            background: 'rgba(20,23,38,.92)',
+                            border: '1px solid rgba(255,255,255,.14)',
+                            borderRadius: 8,
+                          }}
+                          labelStyle={{ color: '#D6D9E0' }}
+                          itemStyle={{ color: '#D6D9E0' }}
+                        />
                         <Legend wrapperStyle={{ fontSize: 11 }} />
-                        <Line type="monotone" dataKey="reversao" name="Reversão" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3 }} />
-                        <Line type="monotone" dataKey="perda" name="Perda" stroke="#ef4444" strokeWidth={2.5} dot={{ r: 3 }} />
+                        <Line type="monotone" dataKey="reversao" name="Reversão" stroke="#818CF8" strokeWidth={2.5} dot={{ r: 3 }} />
+                        <Line type="monotone" dataKey="perda" name="Perda" stroke="#C084FC" strokeWidth={2.5} dot={{ r: 3 }} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -676,12 +701,12 @@ export default function CancelamentosDashboard(props: {
   if (props.embutido) return conteudo;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={props.onFechar}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={props.onFechar}>
       <div
-        className="painel-modal rounded-3xl w-[58rem] max-w-[96vw] max-h-[90vh] overflow-y-auto p-6 shadow-2xl"
+        className="glass-panel w-[58rem] max-w-[96vw] max-h-[90vh] overflow-y-auto p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-200/50 dark:border-slate-700/50">
+        <div className="flex items-center justify-between pb-3 mb-2 border-b border-white/8">
           <h2 className="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
             <span>🚪</span> Dashboard Executivo de Cancelamentos
           </h2>

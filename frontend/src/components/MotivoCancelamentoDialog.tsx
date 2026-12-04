@@ -37,9 +37,9 @@ export default function MotivoCancelamentoDialog(props: {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={props.onFechar}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50" onClick={props.onFechar}>
       <div
-        className="painel-modal rounded-3xl w-[26rem] max-w-full p-4 shadow-xl"
+        className="glass-panel w-[26rem] max-w-full p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -83,7 +83,7 @@ export default function MotivoCancelamentoDialog(props: {
           }}
         >
           <input
-            className="border rounded px-2 py-1.5 text-sm"
+            className="glass-input px-2 py-1.5 text-sm"
             placeholder="Motivo (ex.: preço, internet lenta, mudou de cidade…)"
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}

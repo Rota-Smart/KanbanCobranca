@@ -43,9 +43,9 @@ export default function BuscarCliente360Dialog(props: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={props.onFechar}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={props.onFechar}>
       <div
-        className="painel-modal rounded-3xl w-[28rem] max-w-full max-h-[80vh] overflow-y-auto p-4 shadow-xl"
+        className="glass-panel w-[28rem] max-w-full max-h-[80vh] overflow-y-auto p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -66,7 +66,7 @@ export default function BuscarCliente360Dialog(props: {
           }}
         >
           <input
-            className="flex-1 border rounded px-2 py-1 text-sm"
+            className="glass-input flex-1 px-2 py-1 text-sm"
             placeholder="Código service ou nome do cliente"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
@@ -81,14 +81,14 @@ export default function BuscarCliente360Dialog(props: {
           </button>
         </form>
 
-        {erro && <p className="mt-2 text-xs text-red-600">{erro}</p>}
+        {erro && <p className="glass-badge selo-danger mt-2 text-xs px-2 py-1">{erro}</p>}
 
         <ul className="mt-3 flex flex-col gap-1">
           {resultados.map((r) => (
-            <li key={r.CodCliente} className="border rounded-lg p-2 flex items-center justify-between gap-2">
+            <li key={r.CodCliente} className="glass-card p-2 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm font-medium truncate">{r.Nome}</p>
-                <p className="text-xs text-slate-500">
+                <p className="mono text-xs text-slate-500">
                   #{r.CodCliente} · {r.CGCCPF || 'sem CPF/CNPJ'} · {r.Cidade || ''}
                   {r.Situacao && r.Situacao !== 'Ativo' ? ` · ${r.Situacao}` : ''}
                 </p>
