@@ -222,7 +222,43 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
   const [crmNegociacao, setCrmNegociacao] = useState<{ id: string } | null>(null);
   const [crmEnviando, setCrmEnviando] = useState(false);
   const [tentativas, setTentativas] = useState<TentativaContato[]>([]);
+  // Planejamento de contatos: 🎯 foco de hoje (camada por cima do CRM 360,
+  // somente leitura lá — grava só na nuvem via site).
+  const [planejMsg, setPlanejMsg] = useState('');
+  const [planejFoco, setPlanejFoco] = useState(false);
+  const [planejEnviando, setPlanejEnviando] = useState(false);
   const cor = corPorTipo[ticket.tipoTicket] ?? corPorTipo['Outro'];
+
+  async function marcarFocoPlanejamento() {
+    if (planejEnviando) return;
+    setPlanejEnviando(true);
+    setPlanejMsg('');
+    try {
+      if (!ticket.ticket360Id) {
+        setPlanejMsg('Vincule um ticket 360 antes de usar o foco.');
+        return;
+      }
+      let itens = await bindings.PlanejamentoListar();
+      let item = (itens ?? []).find((i) => i.ticket_360_id === ticket.ticket360Id);
+      if (!item) {
+        await bindings.PlanejamentoImportarDo360();
+        itens = await bindings.PlanejamentoListar();
+        item = (itens ?? []).find((i) => i.ticket_360_id === ticket.ticket360Id);
+      }
+      if (!item) {
+        setPlanejMsg('Ticket não entrou no planejamento — tente de novo.');
+        return;
+      }
+      await bindings.PlanejamentoAlterarItem(item.id, 'foco_hoje', planejFoco ? 'nao' : 'sim');
+      const novo = !planejFoco;
+      setPlanejFoco(novo);
+      setPlanejMsg(novo ? '✓ no foco de hoje' : 'saiu do foco de hoje');
+    } catch (e) {
+      setPlanejMsg(String(e));
+    } finally {
+      setPlanejEnviando(false);
+    }
+  }
 
   // Abre o menu ⋯ ancorado no botão. Usa position: fixed em vez de absolute
   // porque o card tem overflow-hidden, que cortava o menu comprido.
@@ -470,6 +506,18 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
         >
           {ticket.visitaData ? `Editar visita (${visitaResumo(ticket)})` : '📅 Agendar visita…'}
         </button>
+        <button
+          className={itemMenu}
+          onClick={() => void marcarFocoPlanejamento()}
+          disabled={planejEnviando}
+        >
+          {planejEnviando ? '⏳ marcando…' : planejFoco ? '🎯 Tirar do foco de hoje' : '🎯 Foco hoje (planejamento)'}
+        </button>
+        {planejMsg && (
+          <p className={`px-3 py-1.5 text-[10px] ${planejMsg.startsWith('✓') ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+            {planejMsg}
+          </p>
+        )}
         <button className={itemMenu} onClick={alternarCrm}>
           🧲 Enviar ao CRM…
         </button>
