@@ -299,6 +299,13 @@ var regexUUID = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}
 // regexTicketURL captura o uuid quando a tela é a página de um ticket.
 var regexTicketURL = regexp.MustCompile(`/helpdesk/tickets/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})`)
 
+// regexCrmNegociacaoURL captura o uuid quando a tela é o DETALHE de uma
+// negociação do CRM (aba nova do 360, /crm/negociacoes/<uuid>). O uuid é da
+// negociação, não do ticket — a negociação é resolvida pela API do CRM e o
+// ticket de origem (quando veio de um) dá o contexto completo (bug de
+// 17/11/2026: a aba nova do CRM não era reconhecida pelo Shift+F2).
+var regexCrmNegociacaoURL = regexp.MustCompile(`/crm/negociacoes/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})`)
+
 // regexCodigo procura um código numérico curto (cod service / nº do ticket).
 var regexCodigo = regexp.MustCompile(`\d{3,10}`)
 
@@ -358,6 +365,12 @@ func (a *App) identificarDaTela(cap tela.Captura) TicketDaTela {
 			}
 			return res
 		}
+	}
+
+	// Detalhe de negociação do CRM: resolve o card pela API do CRM e usa o
+	// código service do cliente (e o ticket de origem, se houver).
+	if m := regexCrmNegociacaoURL.FindStringSubmatch(cap.URL); m != nil {
+		return a.identificarDaNegociacaoCRM(m[1], res)
 	}
 
 	urlSemUUID := regexUUID.ReplaceAllString(cap.URL, " ")
@@ -426,6 +439,60 @@ func (a *App) detalheDoTicket(uuid string) *rota360.TicketDetalhe360 {
 	}
 	a.sanearVinculo(ctx, t.ID, assuntoDoDetalhe(t), t.SetorNome)
 	return t
+}
+
+// identificarDaNegociacaoCRM reconhece o Shift+F2 na tela de DETALHE de uma
+// negociação do CRM 360 (/crm/negociacoes/<uuid>). Procura o card nos funis,
+// usa o código service do cliente e menciona o ticket de origem quando o card
+// veio de um — a leitura é só leitura, nada é escrito no 360.
+func (a *App) identificarDaNegociacaoCRM(uuidNeg string, res TicketDaTela) TicketDaTela {
+	c := a.rotaAtual()
+	if c == nil {
+		res.Mensagem = "O app não está conectado ao 360. Abra as Configurações e clique em Conectar; depois aperte Shift+F2 de novo."
+		return res
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 25*time.Second)
+	defer cancel()
+	funis, _, _, err := c.FunisCRM(ctx)
+	if err != nil {
+		slog.Warn("funis do CRM no Shift+F2", "err", err)
+		res.Mensagem = "Não consegui listar os funis do CRM (sessão do 360 venceu?). Reconecte e aperte Shift+F2 de novo."
+		return res
+	}
+	for _, f := range funis {
+		pag, err := c.NegociacoesCRM(ctx, f.ID, "todas")
+		if err != nil {
+			slog.Warn("negociações do CRM no Shift+F2", "funil", f.Nome, "err", err)
+			continue
+		}
+		for i := range pag.Itens {
+			neg := pag.Itens[i]
+			if neg.ID != uuidNeg {
+				continue
+			}
+			res.Fonte = "tela-crm"
+			res.Titulo = neg.Titulo
+			res.NomeCliente = neg.ClienteNome
+			if neg.CodCliente != nil && *neg.CodCliente > 0 {
+				res.CodService = fmt.Sprintf("%d", *neg.CodCliente)
+				if t, err := a.tickets.GetPorCodService(a.ctx, res.CodService); err == nil && t != nil {
+					res.Achou = true
+					res.TicketID = t.ID
+					res.NomeCliente = t.NomeCliente
+				}
+			}
+			origem := ""
+			if neg.TicketNumero != nil && *neg.TicketNumero != "" {
+				origem = fmt.Sprintf(" (veio do ticket #%s)", *neg.TicketNumero)
+			}
+			res.Mensagem = fmt.Sprintf(
+				"Estou no card do CRM do cliente %s (código %s)%s, negociação \"%s\", etapa \"%s\", %d dia(s) na etapa. Decida quais dados dele faltam e consulte SÓ isso com as ferramentas (financeiro, equipamentos, atendimentos), aponte pendências relevantes e sugira os próximos passos.",
+				res.NomeCliente, res.CodService, origem, neg.Titulo, neg.EtapaNome, neg.DiasNaEtapa)
+			return res
+		}
+	}
+	res.Mensagem = "Estou numa negociação do CRM que não achei na lista (pode ter sido movida de funil ou fechada). Abra o card de novo, ou me diga o código do cliente."
+	return res
 }
 
 // Limites do resumo de ticket enviado à IA: o Go lê o ticket inteiro no 360,
