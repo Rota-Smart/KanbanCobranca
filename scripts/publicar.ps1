@@ -12,7 +12,7 @@ param(
 $ErrorActionPreference = 'Continue'
 $Log = "$env:USERPROFILE\publicar-rotasuite.log"
 $MainDir = 'C:\Rota Smart'
-$ReleaseDir = 'C:\Rota Smart'
+$ReleaseDir = 'C:\worktree-release'
 function Log($m) { ("{0} [v{1}] {2}" -f (Get-Date -Format s), $Versao, $m) | Out-File -Append -Encoding utf8 $Log }
 
 try {
