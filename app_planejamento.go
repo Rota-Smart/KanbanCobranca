@@ -182,19 +182,51 @@ func (a *App) PlanejamentoImportarDo360() (ResumoImportPlanejamento, error) {
 	defer cancel()
 
 	type itemLote struct {
-		Ticket360ID string `json:"ticket_360_id"`
-		NomeCliente string `json:"nome_cliente"`
-		Assunto     string `json:"assunto"`
+		Ticket360ID     string `json:"ticket_360_id"`
+		Negociacao360ID string `json:"negociacao_360_id"`
+		NomeCliente     string `json:"nome_cliente"`
+		Assunto         string `json:"assunto"`
 	}
 	var itens []itemLote
 	vistos := map[string]bool{}
+	// Negociações do CRM: cards abertos de todos os funis (leitura) — assim
+	// cards sem ticket também entram no planejamento.
+	if funis, _, _, err := c.FunisCRM(ctx); err == nil {
+		for _, f := range funis {
+			pag, err := c.NegociacoesCRM(ctx, f.ID, "aberta")
+			if err != nil {
+				slog.Warn("negociações do CRM no import", "funil", f.Nome, "err", err)
+				continue
+			}
+			for _, n := range pag.Itens {
+				if n.ID == "" || vistos["crm:"+n.ID] {
+					continue
+				}
+				vistos["crm:"+n.ID] = true
+				nome := strings.TrimSpace(n.ClienteNome)
+				if nome == "" {
+					nome = strings.TrimSpace(n.Titulo)
+				}
+				if nome == "" {
+					nome = "sem nome"
+				}
+				itens = append(itens, itemLote{
+					Negociacao360ID: n.ID,
+					NomeCliente:     nome,
+					Assunto:         n.EtapaNome,
+				})
+			}
+		}
+	} else {
+		slog.Warn("funis do CRM no import do planejamento", "err", err)
+	}
 	for page := 1; page <= 3; page++ { // até 300 tickets abertos
 		tickets, _, err := c.TicketsDaFila(ctx, "em_aberto", page, 100)
 		if err != nil {
 			return res, fmt.Errorf("leitura da fila do 360 falhou: %w", err)
 		}
 		for _, t := range tickets {
-			if t.ID == "" || vistos[t.ID] {
+			if t.ID == "" || vistos["tk:"+t.ID] {
 				continue
 			}
 			vistos[t.ID] = true
