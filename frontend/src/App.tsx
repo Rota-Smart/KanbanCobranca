@@ -29,6 +29,7 @@ import ChatDrawer from './components/ChatDrawer';
 import Configuracoes from './components/Configuracoes';
 import KanbanColumn from './components/KanbanColumn';
 import MapaPlanejamento from './components/MapaPlanejamento';
+import { KanbanSquare, Map as MapIcon, Sun } from 'lucide-react';
 import MovimentarTicketDialog from './components/MovimentarTicketDialog';
 import NegotiationModal from './components/NegotiationModal';
 import DashboardPainel from './components/DashboardPainel';
@@ -1881,7 +1882,7 @@ ${txt.trim()}` : txt.trim());
         <div className="glass-card rounded-2xl px-4 py-2.5 text-sm border border-amber-400/40 dark:border-amber-300/30 bg-amber-500/10 dark:bg-amber-400/10">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-amber-800 dark:text-amber-200">
-              ☀️ Fila do dia
+              <Sun size={12} className="inline mr-1" /> Fila do dia
             </span>
             <div className="flex-1" />
             <label className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-300">
@@ -2046,13 +2047,13 @@ ${txt.trim()}` : txt.trim());
             className={`px-3 py-1.5 ${modoQuadro === 'mapa' ? 'bg-indigo-500/70 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}
             onClick={() => trocarModoQuadro('mapa')}
           >
-            🗺️ Mapa de planejamento
+            <MapIcon size={13} className="inline mr-1" /> Mapa de planejamento
           </button>
           <button
             className={`px-3 py-1.5 ${modoQuadro === 'kanban' ? 'bg-indigo-500/70 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}
             onClick={() => trocarModoQuadro('kanban')}
           >
-            📋 Kanban
+            <KanbanSquare size={13} className="inline mr-1" /> Kanban
           </button>
         </div>
       </div>

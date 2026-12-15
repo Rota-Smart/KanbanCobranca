@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle, CalendarCheck2, Check, ChevronDown, ChevronUp, FolderInput,
+  ListPlus, Moon, RefreshCw, Sun, Target, Trash2, User, X,
+} from 'lucide-react';
 import * as bindings from '../../wailsjs/go/main/App';
 import type { main } from '../../wailsjs/go/models';
 
@@ -363,7 +367,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
           onClick={() => void importar()}
           disabled={importando}
         >
-          {importando ? '⏳ carregando…' : '🔄 Importar do 360 (seletivo)'}
+          {importando ? '⏳ carregando…' : (<><RefreshCw size={13} className="inline mr-1" /> Importar do 360 (seletivo)</>)}
         </button>
       </div>
 
@@ -378,7 +382,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
         <div className="glass-panel rounded-2xl px-3 py-2 mb-2">
           <div className="flex items-center gap-2">
             <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mr-auto">
-              ☀️ Foco do dia ({foco.length}) — ↑↓ muda a ordem
+              <Sun size={12} className="inline mr-1" /> Foco do dia ({foco.length}) — ↑↓ muda a ordem
             </h2>
             <button className="text-[10px] rounded-lg px-2 py-0.5 bg-white/10 hover:bg-white/20 text-slate-200" onClick={() => setFocoAberto(false)}>ocultar</button>
           </div>
@@ -394,9 +398,9 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
                     {it.nome_cliente}
                   </button>
                   {venc > 0 && <span className="text-[10px] text-red-300">⚠ vencida(s)</span>}
-                  <button className="text-slate-400 hover:text-white px-0.5" title="Subir" onClick={() => void moverFoco(it, -1)}>↑</button>
-                  <button className="text-slate-400 hover:text-white px-0.5" title="Descer" onClick={() => void moverFoco(it, 1)}>↓</button>
-                  <button className="text-slate-400 hover:text-white px-0.5" title="Tirar do foco" onClick={() => void alterar(it, 'foco_hoje', 'nao')}>✕</button>
+                  <button className="text-slate-400 hover:text-white px-0.5" title="Subir" onClick={() => void moverFoco(it, -1)}><ChevronUp size={12} /></button>
+                  <button className="text-slate-400 hover:text-white px-0.5" title="Descer" onClick={() => void moverFoco(it, 1)}><ChevronDown size={12} /></button>
+                  <button className="text-slate-400 hover:text-white px-0.5" title="Tirar do foco" onClick={() => void alterar(it, 'foco_hoje', 'nao')}><X size={12} /></button>
                 </li>
               );
             })}
@@ -405,7 +409,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
       )}
       {!focoAberto && foco.length > 0 && (
         <button className="mb-2 self-start text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10" onClick={() => setFocoAberto(true)}>
-          ☀️ Foco do dia ({foco.length})
+          <Sun size={12} className="inline mr-1" /> Foco do dia ({foco.length})
         </button>
       )}
 
@@ -440,7 +444,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
               className="absolute glass-panel rounded-2xl border-2 border-white/30 flex flex-col items-center justify-center text-center px-2"
               style={{ left: 20, top: centroY - 52, width: CENTRO_W, height: 104 }}
             >
-              <span className="text-xl leading-none">🗓️</span>
+              <CalendarCheck2 size={22} className="text-white" />
               <span className="text-sm font-semibold text-white mt-1 leading-tight">Meu planejamento</span>
               <span className="text-[10px] text-slate-400 mt-0.5">{itens.length} card(s)</span>
               {foco.length > 0 && (
@@ -499,11 +503,11 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
                         >
                           {c.item.nome_cliente}
                         </button>
-                        {c.item.foco_hoje && <span title="No foco de hoje">🎯</span>}
+                        {c.item.foco_hoje && <span title="No foco de hoje"><Target size={12} className="text-amber-300" /></span>}
                       </div>
                       <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400 pl-5">
                         {pend > 0 && <span>{pend} tarefa(s)</span>}
-                        {venc > 0 && <span className="text-red-300">⚠ {venc} vencida(s)</span>}
+                        {venc > 0 && <span className="text-red-300 inline-flex items-center gap-0.5"><AlertTriangle size={11} /> {venc} vencida(s)</span>}
                         {pend === 0 && venc === 0 && <span>sem tarefas</span>}
                         <span className="ml-auto">ver detalhe ›</span>
                       </div>
@@ -525,34 +529,34 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
             disabled={emMassa}
             onClick={() => void lote('Contato hoje', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'foco_hoje', 'sim'); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, foco_hoje: true } : x))); })}
           >
-            ☀️ Vou fazer contato hoje
+            <Sun size={13} /> Vou fazer contato hoje
           </button>
           <button
             className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60"
             disabled={emMassa}
             onClick={() => void lote('Fora do foco', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'foco_hoje', 'nao'); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, foco_hoje: false } : x))); })}
           >
-            🌙 Tirar do foco
+            <Moon size={13} /> Tirar do foco
           </button>
           <button className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60" disabled={emMassa} onClick={() => { setNovoAssunto(''); setMoverModal(true); }}>
-            📁 Mover de assunto
+            <FolderInput size={13} /> Mover de assunto
           </button>
           <button className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60" disabled={emMassa} onClick={() => { setTarefaTexto(''); setTarefaPrazo(''); setTarefaModal(true); }}>
-            ➕ Tarefa para todos
+            <ListPlus size={13} /> Tarefa para todos
           </button>
           <button
             className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60"
             disabled={emMassa}
             onClick={() => void lote('Concluído', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'status', 'concluido'); })}
           >
-            ✓ Concluir
+            <Check size={13} /> Concluir
           </button>
           <button
             className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60"
             disabled={emMassa}
             onClick={() => void lote('Descartado', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'status', 'descartado'); })}
           >
-            ✕ Descartar
+            <X size={13} /> Descartar
           </button>
           <button className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10" onClick={() => setSelecionados([])}>limpar</button>
         </div>
@@ -583,7 +587,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
                 disabled={!novoAssunto.trim() || emMassa}
                 onClick={() => { setMoverModal(false); const alvo = novoAssunto.trim(); void lote(`Movido p/ "${alvo}"`, async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'assunto', alvo); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, assunto: alvo } : x))); }); }}
               >
-                Mover
+                <Check size={13} className="inline mr-1" /> Mover
               </button>
             </div>
           </div>
@@ -616,7 +620,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
                   });
                 }}
               >
-                Criar em todos
+                <ListPlus size={13} className="inline mr-1" /> Criar em todos
               </button>
             </div>
           </div>
@@ -632,34 +636,34 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
             disabled={emMassa}
             onClick={() => void lote('Contato hoje', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'foco_hoje', 'sim'); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, foco_hoje: true } : x))); })}
           >
-            ☀️ Vou fazer contato hoje
+            <Sun size={13} /> Vou fazer contato hoje
           </button>
           <button
             className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60"
             disabled={emMassa}
             onClick={() => void lote('Fora do foco', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'foco_hoje', 'nao'); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, foco_hoje: false } : x))); })}
           >
-            🌙 Tirar do foco
+            <Moon size={13} /> Tirar do foco
           </button>
           <button className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60" disabled={emMassa} onClick={() => { setNovoAssunto(''); setMoverModal(true); }}>
-            📁 Mover de assunto
+            <FolderInput size={13} /> Mover de assunto
           </button>
           <button className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60" disabled={emMassa} onClick={() => { setTarefaTexto(''); setTarefaPrazo(''); setTarefaModal(true); }}>
-            ➕ Tarefa para todos
+            <ListPlus size={13} /> Tarefa para todos
           </button>
           <button
             className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60"
             disabled={emMassa}
             onClick={() => void lote('Concluído', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'status', 'concluido'); })}
           >
-            ✓ Concluir
+            <Check size={13} /> Concluir
           </button>
           <button
             className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60"
             disabled={emMassa}
             onClick={() => void lote('Descartado', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'status', 'descartado'); })}
           >
-            ✕ Descartar
+            <X size={13} /> Descartar
           </button>
           <button className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10" onClick={() => setSelecionados([])}>limpar</button>
         </div>
@@ -690,7 +694,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
                 disabled={!novoAssunto.trim() || emMassa}
                 onClick={() => { setMoverModal(false); const alvo = novoAssunto.trim(); void lote(`Movido p/ "${alvo}"`, async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'assunto', alvo); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, assunto: alvo } : x))); }); }}
               >
-                Mover
+                <Check size={13} className="inline mr-1" /> Mover
               </button>
             </div>
           </div>
@@ -723,7 +727,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
                   });
                 }}
               >
-                Criar em todos
+                <ListPlus size={13} className="inline mr-1" /> Criar em todos
               </button>
             </div>
           </div>
@@ -763,7 +767,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
                         <span className="truncate flex-1 text-white">{c.nome_cliente}</span>
                         {!c.novo && <span className="text-[10px] text-slate-500">já está</span>}
                         <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${corAssunto(c.assunto)}`}>{c.assunto}</span>
-                        {c.responsavel && <span className="text-[10px] text-slate-400 max-w-[7rem] truncate" title={c.responsavel}>👤 {c.responsavel}</span>}
+                        {c.responsavel && <span className="text-[10px] text-slate-400 max-w-[7rem] truncate" title={c.responsavel}><User size={10} className="inline mr-0.5" />{c.responsavel}</span>}
                       </label>
                     );
                   })}
@@ -801,7 +805,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
               <span className={`text-[10px] px-2 py-0.5 rounded-full border ${corAssunto(itemSelecionado.assunto)}`}>
                 {itemSelecionado.assunto}
               </span>
-              <button className="text-xs rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20" onClick={() => setSelecionado(null)}>✕</button>
+              <button className="text-xs rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20" onClick={() => setSelecionado(null)}><X size={12} /></button>
             </div>
             <div className="flex items-center gap-1.5 mt-2">
               <button
@@ -812,7 +816,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
                 }`}
                 onClick={() => void alterar(itemSelecionado, 'foco_hoje', itemSelecionado.foco_hoje ? 'nao' : 'sim')}
               >
-                🎯 {itemSelecionado.foco_hoje ? 'no foco de hoje' : 'foco hoje'}
+                <Target size={13} /> {itemSelecionado.foco_hoje ? 'no foco de hoje' : 'foco hoje'}
               </button>
               <button
                 className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10"
@@ -821,7 +825,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
                   setSelecionado(null);
                 }}
               >
-                ✓ concluir
+                <Check size={13} /> concluir
               </button>
               <button
                 className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10"
@@ -830,7 +834,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
                   setSelecionado(null);
                 }}
               >
-                ✕ descartar
+                <X size={13} /> descartar
               </button>
             </div>
 
@@ -845,11 +849,11 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
                       até {dataCurta(t.prazo + 'T12:00:00')}
                     </span>
                   )}
-                  <button className="text-slate-400 hover:text-white px-1" onClick={() => void apagarTarefa(t)} title="Apagar tarefa">🗑</button>
+                  <button className="text-slate-400 hover:text-white px-1" onClick={() => void apagarTarefa(t)} title="Apagar tarefa"><Trash2 size={12} /></button>
                 </div>
               ))}
               {vencidasDo(itemSelecionado.id) > 0 && (
-                <div className="text-[10px] text-red-300">⚠ {vencidasDo(itemSelecionado.id)} tarefa(s) vencida(s)</div>
+                <div className="text-[10px] text-red-300 inline-flex items-center gap-1"><AlertTriangle size={11} /> {vencidasDo(itemSelecionado.id)} tarefa(s) vencida(s)</div>
               )}
               <div className="flex items-center gap-1.5 mt-0.5">
                 <TarefaInput onCriar={(texto, prazo) => void criarTarefa(itemSelecionado, texto, prazo)} />

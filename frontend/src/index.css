@@ -1,4 +1,13 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
 @import "tailwindcss";
+
+/* Fonte padrão do app: Inter (moderna, minimalista, embutida — funciona offline). */
+@theme {
+  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
 
 /* Tema por classe (não por sistema): o app controla com o botão ☀/🌙 */
 @custom-variant dark (&:where(.dark, .dark *));
