@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as bindings from '../../wailsjs/go/main/App';
 import type { main } from '../../wailsjs/go/models';
 
@@ -47,6 +47,12 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
   const [importando, setImportando] = useState(false);
   const [selecionado, setSelecionado] = useState<number | null>(null);
   const [selecionados, setSelecionados] = useState<number[]>([]);
+  const [previaModal, setPreviaModal] = useState(false);
+  const [previa, setPrevia] = useState<main.CandidatoImportPlanejamento[] | null>(null);
+  const [previaMarcados, setPreviaMarcados] = useState<Set<string>>(new Set());
+  const [previaCarregando, setPreviaCarregando] = useState(false);
+  const [consultorFiltro, setConsultorFiltro] = useState('');
+  const [focoAberto, setFocoAberto] = useState(true);
   const [arrastando, setArrastando] = useState<number | null>(null);
   const [ramoAlvo, setRamoAlvo] = useState<string | null>(null);
   const [emMassa, setEmMassa] = useState(false);
@@ -55,6 +61,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
   const [tarefaModal, setTarefaModal] = useState(false);
   const [tarefaTexto, setTarefaTexto] = useState('');
   const [tarefaPrazo, setTarefaPrazo] = useState('');
+  const lembreteExibido = useRef('');
 
   const carregar = () => {
     setErro('');
@@ -68,9 +75,16 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
 
   useEffect(carregar, []);
 
+  const consultores = useMemo(() => {
+    const set = new Set<string>();
+    for (const it of itens ?? []) if (it.responsavel) set.add(it.responsavel);
+    return [...set].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }, [itens]);
+
   const assuntos = useMemo(() => {
     const mapa = new Map<string, Item[]>();
     for (const it of itens ?? []) {
+      if (consultorFiltro && (it.responsavel ?? '') !== consultorFiltro) continue;
       const lista = mapa.get(it.assunto) || [];
       lista.push(it);
       mapa.set(it.assunto, lista);
@@ -78,9 +92,45 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
     return [...mapa.entries()]
       .sort((a, b) => b[1].length - a[1].length)
       .map(([nome, cards]) => ({ nome, cards }));
-  }, [itens]);
+  }, [itens, consultorFiltro]);
 
-  const foco = useMemo(() => (itens ?? []).filter((i) => i.foco_hoje), [itens]);
+  // Foco do dia: quem tem tarefa vencida sobe sozinho na fila (as funções
+  // tarefasDo/vencidasDo são declaradas mais abaixo — hoisting de função
+  // não se aplica a const, por isso o cálculo inline aqui).
+  const foco = useMemo(() => {
+    const venc = (id: number) =>
+      (tarefas ?? []).filter((t) => t.item_id === id && !t.concluida && t.prazo && t.prazo < hojeISO()).length;
+    const doFiltro = (itens ?? []).filter(
+      (i) => i.foco_hoje && (!consultorFiltro || (i.responsavel ?? '') === consultorFiltro),
+    );
+    return doFiltro.sort((a, b) => {
+      const va = venc(a.id) > 0 ? 0 : 1;
+      const vb = venc(b.id) > 0 ? 0 : 1;
+      if (va !== vb) return va - vb;
+      if (a.ordem !== b.ordem) return a.ordem - b.ordem;
+      return a.id - b.id;
+    });
+  }, [itens, tarefas, consultorFiltro]);
+
+  // Lembrete de tarefas vencendo (avisa na carga e a cada 5 min).
+  useEffect(() => {
+    const checar = () => {
+      const doDia = (tarefas ?? []).filter((t) => !t.concluida && t.prazo && t.prazo <= hojeISO());
+      const chave = doDia.map((t) => t.id).sort().join(',');
+      if (doDia.length > 0 && chave !== lembreteExibido.current) {
+        lembreteExibido.current = chave;
+        const nomes = doDia.slice(0, 3).map((t) => {
+          const it = (itens ?? []).find((i) => i.id === t.item_id);
+          return it ? it.nome_cliente.split(' ')[0] : '?';
+        });
+        props.onToast?.(`⏰ ${doDia.length} tarefa(s) vencendo hoje/vencida(s) — ${nomes.join(', ')}${doDia.length > 3 ? '…' : ''}`);
+      }
+    };
+    checar();
+    const t = setInterval(checar, 5 * 60 * 1000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tarefas, itens]);
   const itemSelecionado = (itens ?? []).find((i) => i.id === selecionado) ?? null;
 
   const layout = useMemo(() => {
@@ -102,12 +152,43 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
   const largura = X_CARD + CARD_W + 40;
   const bordaCentro = X_ASSUNTO - 70;
 
+  const chaveCandidato = (c: { ticket_360_id?: string; negociacao_360_id?: string }) =>
+    c.ticket_360_id ? 'tk:' + c.ticket_360_id : 'crm:' + c.negociacao_360_id;
+
   async function importar() {
     if (importando) return;
+    setPreviaModal(true);
+    setPreviaCarregando(true);
+    setPrevia(null);
+    try {
+      const c = await bindings.PlanejamentoImportarPrevia();
+      setPrevia(c ?? []);
+      setPreviaMarcados(new Set((c ?? []).filter((x) => x.novo).map(chaveCandidato)));
+    } catch (e) {
+      setErro(String(e));
+      setPreviaModal(false);
+    } finally {
+      setPreviaCarregando(false);
+    }
+  }
+
+  async function importarSelecionados() {
+    if (!previa) return;
+    const escolhidos = previa.filter((c) => previaMarcados.has(chaveCandidato(c)));
+    if (escolhidos.length === 0) return;
     setImportando(true);
     try {
-      const r = await bindings.PlanejamentoImportarDo360();
-      props.onToast?.(`Importado: ${r.importados} novo(s) de ${r.lidos} lido(s) do 360 (tickets + CRM)`);
+      const r = await bindings.PlanejamentoImportarLote(
+        escolhidos.map((c) => ({
+          ticket_360_id: c.ticket_360_id ?? '',
+          negociacao_360_id: c.negociacao_360_id ?? '',
+          nome_cliente: c.nome_cliente,
+          assunto: c.assunto,
+          responsavel: c.responsavel ?? '',
+        })),
+      );
+      props.onToast?.(`Importado: ${r.importados} novo(s) de ${r.lidos} escolhido(s)`);
+      setPreviaModal(false);
       carregar();
     } catch (e) {
       setErro(String(e));
@@ -115,6 +196,108 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
       setImportando(false);
     }
   }
+
+  // Foco do dia: sobe/desce na fila (troca a ordem entre os dois).
+  async function moverFoco(item: Item, dir: -1 | 1) {
+    const idx = foco.findIndex((f) => f.id === item.id);
+    const outro = foco[idx + dir];
+    if (!outro) return;
+    try {
+      await bindings.PlanejamentoAlterarItem(item.id, 'ordem', String(outro.ordem));
+      await bindings.PlanejamentoAlterarItem(outro.id, 'ordem', String(item.ordem));
+      setItens((atual) =>
+        (atual ?? []).map((i) => (i.id === item.id ? { ...i, ordem: outro.ordem } : i.id === outro.id ? { ...i, ordem: item.ordem } : i)),
+      );
+    } catch (e) {
+      setErro(String(e));
+    }
+  }
+
+  // ---------- Ações em massa ----------
+
+  async function lote(texto: string, fn: (it: Item) => Promise<void>) {
+    const alvos = (itens ?? []).filter((i) => selecionados.includes(i.id));
+    if (alvos.length === 0) return;
+    setEmMassa(true);
+    let ok = 0;
+    for (const it of alvos) {
+      try {
+        await fn(it);
+        ok++;
+      } catch (e) {
+        setErro(String(e));
+      }
+    }
+    setEmMassa(false);
+    props.onToast?.(`${texto}: ${ok}/${alvos.length} card(s)`);
+    if (ok > 0 && (texto.startsWith('Movido') || texto.startsWith('Concluído') || texto.startsWith('Descartado'))) {
+      setSelecionados([]);
+      carregar();
+    }
+  }
+
+  function moverSelecionadosPraRamo(ramo: string) {
+    const itensAlvo = (itens ?? []).filter((i) => selecionados.includes(i.id) && i.assunto !== ramo);
+    if (itensAlvo.length === 0) return;
+    void lote(`Movido p/ "${ramo}"`, async (it) => {
+      if (!itensAlvo.find((x) => x.id === it.id)) return;
+      await bindings.PlanejamentoAlterarItem(it.id, 'assunto', ramo);
+      setItens((atual) => (atual ?? []).map((i) => (i.id === it.id ? { ...i, assunto: ramo } : i)));
+    });
+  }
+
+  function soltarNoRamo(ramo: string) {
+    setRamoAlvo(null);
+    const idArrastado = arrastando;
+    setArrastando(null);
+    const alvos = idArrastado !== null ? [idArrastado] : [];
+    for (const id of selecionados) if (!alvos.includes(id)) alvos.push(id);
+    setSelecionados(alvos);
+    moverSelecionadosPraRamo(ramo);
+  }
+
+  // ---------- Atalhos de teclado ----------
+
+  const onTecla = useCallback(
+    (e: KeyboardEvent) => {
+      const alvo = e.target as HTMLElement | null;
+      if (alvo && /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName)) return;
+      if (previaModal || moverModal || tarefaModal) return;
+      if (e.key === 'Escape') {
+        setSelecionados([]);
+        setSelecionado(null);
+        return;
+      }
+      if (e.key === 's' || e.key === 'S') {
+        setSelecionados((itens ?? []).map((i) => i.id));
+        props.onToast?.(`${(itens ?? []).length} card(s) selecionados`);
+        return;
+      }
+      if (e.key === 'f' || e.key === 'F') {
+        if (selecionados.length !== 1) return;
+        const it = (itens ?? []).find((i) => i.id === selecionados[0]);
+        if (it) void alterar(it, 'foco_hoje', it.foco_hoje ? 'nao' : 'sim');
+        return;
+      }
+      if (e.key === ' ') {
+        e.preventDefault();
+        if (selecionados.length > 0) setSelecionado(selecionados[0]);
+        return;
+      }
+      const n = parseInt(e.key, 10);
+      if (!isNaN(n) && n >= 1 && n <= 9 && selecionados.length > 0) {
+        const ramo = assuntos[n - 1];
+        if (ramo) moverSelecionadosPraRamo(ramo.nome);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [itens, selecionados, assuntos, previaModal, moverModal, tarefaModal],
+  );
+
+  useEffect(() => {
+    window.addEventListener('keydown', onTecla);
+    return () => window.removeEventListener('keydown', onTecla);
+  }, [onTecla]);
 
   async function alterar(item: Item, campo: string, valor: string) {
     try {
@@ -143,45 +326,6 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
     setTarefas((atual) => (atual ?? []).filter((x) => x.id !== t.id));
   }
 
-  // ---------- Ações em massa ----------
-
-  async function lote(texto: string, fn: (it: Item) => Promise<void>) {
-    const alvos = (itens ?? []).filter((i) => selecionados.includes(i.id));
-    if (alvos.length === 0) return;
-    setEmMassa(true);
-    let ok = 0;
-    for (const it of alvos) {
-      try {
-        await fn(it);
-        ok++;
-      } catch (e) {
-        setErro(String(e));
-      }
-    }
-    setEmMassa(false);
-    props.onToast?.(`${texto}: ${ok}/${alvos.length} card(s)`);
-    if (ok > 0 && (texto.startsWith('Movido') || texto.startsWith('Concluído') || texto.startsWith('Descartado'))) {
-      setSelecionados([]);
-      carregar();
-    }
-  }
-
-  function soltarNoRamo(ramo: string) {
-    setRamoAlvo(null);
-    const idArrastado = arrastando;
-    setArrastando(null);
-    const alvos = idArrastado !== null ? [idArrastado] : [];
-    for (const id of selecionados) if (!alvos.includes(id)) alvos.push(id);
-    const itensAlvo = (itens ?? []).filter((i) => alvos.includes(i.id) && i.assunto !== ramo);
-    if (itensAlvo.length === 0) return;
-    void lote(`Movido p/ "${ramo}"`, async (it) => {
-      const alvo = itensAlvo.find((x) => x.id === it.id);
-      if (!alvo) return;
-      await bindings.PlanejamentoAlterarItem(it.id, 'assunto', ramo);
-      setItens((atual) => (atual ?? []).map((i) => (i.id === it.id ? { ...i, assunto: ramo } : i)));
-    });
-  }
-
   const curva = (x1: number, y1: number, x2: number, y2: number) =>
     `M ${x1} ${y1} C ${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2} ${y2}`;
 
@@ -192,14 +336,34 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
     <div className="flex-1 min-h-0 flex flex-col">
       <div className="flex items-center gap-2 px-1 pb-2">
         <p className="text-[11px] text-slate-400 dark:text-slate-400 mr-auto">
-          Marque os cards (caixinha) pra ações em massa, ou arraste um card pra outro ramo. O 360 só é lido.
+          Marque os cards pra ações em massa, arraste entre ramos. Atalhos: <b>S</b> seleciona · <b>F</b> foco · <b>1–9</b> move · <b>Espaço</b> abre · <b>Esc</b> limpa.
         </p>
+        {consultores.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1 mr-1">
+            <button
+              className={`text-[10px] rounded-lg px-2 py-0.5 border ${consultorFiltro === '' ? 'border-sky-300/40 bg-sky-500/25 text-sky-100' : 'bg-white/10 hover:bg-white/20 text-slate-200 border-white/10'}`}
+              onClick={() => setConsultorFiltro('')}
+            >
+              Todos
+            </button>
+            {consultores.map((c) => (
+              <button
+                key={c}
+                className={`text-[10px] rounded-lg px-2 py-0.5 border max-w-[10rem] truncate ${consultorFiltro === c ? 'border-sky-300/40 bg-sky-500/25 text-sky-100' : 'bg-white/10 hover:bg-white/20 text-slate-200 border-white/10'}`}
+                onClick={() => setConsultorFiltro(consultorFiltro === c ? '' : c)}
+                title={c}
+              >
+                👤 {c}
+              </button>
+            ))}
+          </div>
+        )}
         <button
           className="text-xs rounded-lg px-2.5 py-1.5 bg-white/70 hover:bg-white text-indigo-700 border border-white/70 shadow-sm dark:bg-white/10 dark:hover:bg-white/20 dark:text-indigo-200 dark:border-white/10 disabled:opacity-60"
           onClick={() => void importar()}
           disabled={importando}
         >
-          {importando ? '⏳ importando…' : '🔄 Importar do 360 (tickets + CRM)'}
+          {importando ? '⏳ carregando…' : '🔄 Importar do 360 (seletivo)'}
         </button>
       </div>
 
@@ -208,6 +372,41 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
           <span className="flex-1">{erro}</span>
           <button className="rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-xs" onClick={carregar}>Tentar de novo</button>
         </div>
+      )}
+
+      {foco.length > 0 && focoAberto && (
+        <div className="glass-panel rounded-2xl px-3 py-2 mb-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mr-auto">
+              ☀️ Foco do dia ({foco.length}) — ↑↓ muda a ordem
+            </h2>
+            <button className="text-[10px] rounded-lg px-2 py-0.5 bg-white/10 hover:bg-white/20 text-slate-200" onClick={() => setFocoAberto(false)}>ocultar</button>
+          </div>
+          <ol className="mt-1 flex flex-col gap-0.5">
+            {foco.map((it, idx) => {
+              const venc = vencidasDo(it.id);
+              return (
+                <li key={it.id} className="flex items-center gap-2 text-xs">
+                  <span className={`w-5 text-center text-[10px] rounded-full ${idx === 0 ? 'bg-amber-400/30 text-amber-100' : 'bg-white/10 text-slate-400'}`}>
+                    {idx + 1}
+                  </span>
+                  <button className="truncate flex-1 text-left text-white hover:underline" onClick={() => setSelecionado(it.id)}>
+                    {it.nome_cliente}
+                  </button>
+                  {venc > 0 && <span className="text-[10px] text-red-300">⚠ vencida(s)</span>}
+                  <button className="text-slate-400 hover:text-white px-0.5" title="Subir" onClick={() => void moverFoco(it, -1)}>↑</button>
+                  <button className="text-slate-400 hover:text-white px-0.5" title="Descer" onClick={() => void moverFoco(it, 1)}>↓</button>
+                  <button className="text-slate-400 hover:text-white px-0.5" title="Tirar do foco" onClick={() => void alterar(it, 'foco_hoje', 'nao')}>✕</button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
+      {!focoAberto && foco.length > 0 && (
+        <button className="mb-2 self-start text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10" onClick={() => setFocoAberto(true)}>
+          ☀️ Foco do dia ({foco.length})
+        </button>
       )}
 
       <div className="flex-1 min-h-0 overflow-auto rounded-2xl border border-white/10 bg-black/10">
@@ -424,6 +623,175 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
         </div>
       )}
 
+      {/* Barra de ações em massa */}
+      {selecionados.length > 0 && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 glass-panel rounded-2xl shadow-2xl border border-white/20 px-3 py-2 flex flex-wrap items-center gap-1.5 max-w-[95vw]">
+          <span className="text-xs font-semibold text-white mr-1">{selecionados.length} selecionado(s)</span>
+          <button
+            className="text-[11px] rounded-lg px-2 py-1 border border-amber-300/40 bg-amber-400/25 text-amber-100 disabled:opacity-60"
+            disabled={emMassa}
+            onClick={() => void lote('Contato hoje', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'foco_hoje', 'sim'); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, foco_hoje: true } : x))); })}
+          >
+            ☀️ Vou fazer contato hoje
+          </button>
+          <button
+            className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60"
+            disabled={emMassa}
+            onClick={() => void lote('Fora do foco', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'foco_hoje', 'nao'); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, foco_hoje: false } : x))); })}
+          >
+            🌙 Tirar do foco
+          </button>
+          <button className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60" disabled={emMassa} onClick={() => { setNovoAssunto(''); setMoverModal(true); }}>
+            📁 Mover de assunto
+          </button>
+          <button className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60" disabled={emMassa} onClick={() => { setTarefaTexto(''); setTarefaPrazo(''); setTarefaModal(true); }}>
+            ➕ Tarefa para todos
+          </button>
+          <button
+            className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60"
+            disabled={emMassa}
+            onClick={() => void lote('Concluído', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'status', 'concluido'); })}
+          >
+            ✓ Concluir
+          </button>
+          <button
+            className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60"
+            disabled={emMassa}
+            onClick={() => void lote('Descartado', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'status', 'descartado'); })}
+          >
+            ✕ Descartar
+          </button>
+          <button className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10" onClick={() => setSelecionados([])}>limpar</button>
+        </div>
+      )}
+
+      {/* Modal: mover de assunto em massa */}
+      {moverModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setMoverModal(false)}>
+          <div className="glass-panel rounded-2xl border border-white/20 shadow-2xl p-4 w-[22rem]" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-semibold text-white mb-2">Mover {selecionados.length} card(s) para…</h3>
+            <input
+              className="w-full rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-xs text-slate-100 placeholder:text-slate-500"
+              placeholder="novo assunto (ex.: contato hoje, cobrança…)"
+              value={novoAssunto}
+              onChange={(e) => setNovoAssunto(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && novoAssunto.trim()) { setMoverModal(false); const alvo = novoAssunto.trim(); void lote(`Movido p/ "${alvo}"`, async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'assunto', alvo); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, assunto: alvo } : x))); }); } }}
+              autoFocus
+            />
+            <div className="flex flex-wrap gap-1 mt-2">
+              {assuntos.slice(0, 8).map((a) => (
+                <button key={a.nome} className="text-[10px] rounded-lg px-2 py-0.5 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10" onClick={() => setNovoAssunto(a.nome)}>{a.nome}</button>
+              ))}
+            </div>
+            <div className="flex justify-end gap-1.5 mt-3">
+              <button className="text-xs rounded-lg px-3 py-1.5 bg-white/10 hover:bg-white/20 text-slate-200" onClick={() => setMoverModal(false)}>Cancelar</button>
+              <button
+                className="text-xs rounded-lg px-3 py-1.5 border border-sky-300/40 bg-sky-500/25 text-sky-100 disabled:opacity-60"
+                disabled={!novoAssunto.trim() || emMassa}
+                onClick={() => { setMoverModal(false); const alvo = novoAssunto.trim(); void lote(`Movido p/ "${alvo}"`, async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'assunto', alvo); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, assunto: alvo } : x))); }); }}
+              >
+                Mover
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: tarefa para vários */}
+      {tarefaModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setTarefaModal(false)}>
+          <div className="glass-panel rounded-2xl border border-white/20 shadow-2xl p-4 w-[22rem]" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-semibold text-white mb-2">Criar a mesma tarefa em {selecionados.length} card(s)</h3>
+            <input
+              className="w-full rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-xs text-slate-100 placeholder:text-slate-500"
+              placeholder="texto da tarefa (ex.: ligar pra confirmar visita)"
+              value={tarefaTexto}
+              onChange={(e) => setTarefaTexto(e.target.value)}
+              autoFocus
+            />
+            <input type="date" className="rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-xs text-slate-100 w-40 mt-2" value={tarefaPrazo} onChange={(e) => setTarefaPrazo(e.target.value)} aria-label="prazo" />
+            <div className="flex justify-end gap-1.5 mt-3">
+              <button className="text-xs rounded-lg px-3 py-1.5 bg-white/10 hover:bg-white/20 text-slate-200" onClick={() => setTarefaModal(false)}>Cancelar</button>
+              <button
+                className="text-xs rounded-lg px-3 py-1.5 border border-emerald-300/40 bg-emerald-500/25 text-emerald-100 disabled:opacity-60"
+                disabled={!tarefaTexto.trim() || emMassa}
+                onClick={() => {
+                  setTarefaModal(false);
+                  void lote('Tarefa criada', async (it) => {
+                    const t = await bindings.PlanejamentoTarefaCriar(it.id, tarefaTexto.trim(), tarefaPrazo || '');
+                    setTarefas((atual) => [...(atual ?? []), t]);
+                  });
+                }}
+              >
+                Criar em todos
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: importação seletiva */}
+      {previaModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setPreviaModal(false)}>
+          <div className="glass-panel rounded-2xl border border-white/20 shadow-2xl p-4 w-[30rem] max-h-[80vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-semibold text-white mb-1">Importar do 360 — escolha o que entra</h3>
+            <p className="text-[11px] text-slate-400 mb-2">Já vem marcado só o que ainda não está no planejamento.</p>
+            {previaCarregando && <div className="text-xs text-slate-400 py-4">lendo o 360 (tickets + CRM)…</div>}
+            {!previaCarregando && previa && previa.length === 0 && (
+              <div className="text-xs text-slate-400 py-4">Nada novo no 360 agora 🎉</div>
+            )}
+            {!previaCarregando && previa && previa.length > 0 && (
+              <>
+                <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-0.5 pr-1">
+                  {previa.map((c) => {
+                    const chave = chaveCandidato(c);
+                    const marcado = previaMarcados.has(chave);
+                    return (
+                      <label key={chave} className={`flex items-center gap-2 text-xs rounded-lg px-2 py-1 ${marcado ? 'bg-sky-500/10' : ''}`}>
+                        <input
+                          type="checkbox"
+                          checked={marcado}
+                          onChange={() =>
+                            setPreviaMarcados((atual) => {
+                              const novo = new Set(atual);
+                              if (marcado) novo.delete(chave);
+                              else novo.add(chave);
+                              return novo;
+                            })
+                          }
+                        />
+                        <span className="truncate flex-1 text-white">{c.nome_cliente}</span>
+                        {!c.novo && <span className="text-[10px] text-slate-500">já está</span>}
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${corAssunto(c.assunto)}`}>{c.assunto}</span>
+                        {c.responsavel && <span className="text-[10px] text-slate-400 max-w-[7rem] truncate" title={c.responsavel}>👤 {c.responsavel}</span>}
+                      </label>
+                    );
+                  })}
+                </div>
+                <div className="flex justify-between items-center mt-3">
+                  <button
+                    className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10"
+                    onClick={() => setPreviaMarcados(new Set(previa.filter((c) => c.novo).map(chaveCandidato)))}
+                  >
+                    marcar só os novos
+                  </button>
+                  <div className="flex gap-1.5">
+                    <button className="text-xs rounded-lg px-3 py-1.5 bg-white/10 hover:bg-white/20 text-slate-200" onClick={() => setPreviaModal(false)}>Cancelar</button>
+                    <button
+                      className="text-xs rounded-lg px-3 py-1.5 border border-emerald-300/40 bg-emerald-500/25 text-emerald-100 disabled:opacity-60"
+                      disabled={previaMarcados.size === 0 || importando}
+                      onClick={() => void importarSelecionados()}
+                    >
+                      Importar {previaMarcados.size} selecionado(s)
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Painel de detalhe */}
       {itemSelecionado && (
         <div className="fixed inset-y-0 right-0 z-40 w-full max-w-sm p-3 pointer-events-none">
@@ -489,6 +857,11 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
             </div>
 
             <Observacoes itemId={itemSelecionado.id} onErro={setErro} />
+            <Historico
+              itemId={itemSelecionado.id}
+              tarefas={(tarefas ?? []).filter((t) => t.item_id === itemSelecionado.id && t.concluida)}
+              onErro={setErro}
+            />
           </div>
         </div>
       )}
@@ -567,6 +940,39 @@ function Observacoes(props: { itemId: number; onErro: (m: string) => void }) {
           />
           <button className="rounded-lg px-2 py-1 text-xs bg-white/10 hover:bg-white/20 text-slate-200" onClick={() => void criar()}>+</button>
         </div>
+      </div>
+    </>
+  );
+}
+
+// Historico: observações + tarefas concluídas do card, mais recente primeiro.
+function Historico(props: { itemId: number; tarefas: Tarefa[]; onErro: (m: string) => void }) {
+  const [obs, setObs] = useState<Obs[] | null>(null);
+  useEffect(() => {
+    setObs(null);
+    bindings.PlanejamentoObservacoes(props.itemId)
+      .then(setObs)
+      .catch(() => setObs([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.itemId]);
+  const eventos = useMemo(() => {
+    const lista: { quando: string; texto: string; tipo: string }[] = [];
+    for (const o of obs ?? []) lista.push({ quando: o.criado_em, texto: o.texto, tipo: '📝' });
+    for (const t of props.tarefas) lista.push({ quando: t.criado_em, texto: `tarefa concluída: ${t.texto}`, tipo: '✓' });
+    return lista.sort((a, b) => b.quando.localeCompare(a.quando)).slice(0, 8);
+  }, [obs, props.tarefas]);
+  if (eventos.length === 0) return null;
+  return (
+    <>
+      <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mt-3">Histórico do card</h3>
+      <div className="flex flex-col gap-1">
+        {eventos.map((ev, i) => (
+          <div key={i} className="text-xs text-slate-400">
+            <span className="mr-1">{ev.tipo}</span>
+            <span className="text-[10px] text-slate-500 mr-1.5">{dataCurta(ev.quando)}</span>
+            {ev.texto}
+          </div>
+        ))}
       </div>
     </>
   );

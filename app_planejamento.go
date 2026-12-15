@@ -28,6 +28,7 @@ type ItemPlanejamento struct {
 	Ticket360ID string `json:"ticket_360_id,omitempty"`
 	NomeCliente string `json:"nome_cliente"`
 	Assunto     string `json:"assunto"`
+	Responsavel string `json:"responsavel"`
 	FocoHoje    bool   `json:"foco_hoje"`
 	Ordem       int    `json:"ordem"`
 	Status      string `json:"status"`
@@ -39,6 +40,7 @@ type TarefaContato struct {
 	Texto     string `json:"texto"`
 	Prazo     string `json:"prazo,omitempty"`
 	Concluida bool   `json:"concluida"`
+	CriadoEm  string `json:"criado_em"`
 }
 
 type ObservacaoPlanejamento struct {
@@ -52,6 +54,26 @@ type ObservacaoPlanejamento struct {
 type ResumoImportPlanejamento struct {
 	Importados int `json:"importados"`
 	Lidos      int `json:"lidos"`
+}
+
+// CandidatoImportPlanejamento é um item que o 360 oferece na prévia seletiva
+// (novo=false = já está no planejamento).
+type CandidatoImportPlanejamento struct {
+	Ticket360ID     string `json:"ticket_360_id,omitempty"`
+	Negociacao360ID string `json:"negociacao_360_id,omitempty"`
+	NomeCliente     string `json:"nome_cliente"`
+	Assunto         string `json:"assunto"`
+	Responsavel     string `json:"responsavel"`
+	Novo            bool   `json:"novo"`
+}
+
+// ItemLoteImportPlanejamento é um candidato escolhido na prévia, pronto pro lote.
+type ItemLoteImportPlanejamento struct {
+	Ticket360ID     string `json:"ticket_360_id,omitempty"`
+	Negociacao360ID string `json:"negociacao_360_id,omitempty"`
+	NomeCliente     string `json:"nome_cliente"`
+	Assunto         string `json:"assunto"`
+	Responsavel     string `json:"responsavel"`
 }
 
 // sitePlanejamento chama a API do site com o token da conta (mesma via dos
@@ -268,4 +290,21 @@ func (a *App) PlanejamentoImportarDo360() (ResumoImportPlanejamento, error) {
 	}
 	slog.Info("planejamento importado do 360", "lidos", res.Lidos, "novos", res.Importados)
 	return res, nil
+}
+
+// PlanejamentoImportarPrevia devolve o que o 360 oferece (tickets + cards do
+// CRM) marcando o que JÁ está no planejamento — a prévia seletiva. Só leitura.
+func (a *App) PlanejamentoImportarPrevia() ([]CandidatoImportPlanejamento, error) {
+	var candidatos []CandidatoImportPlanejamento
+	err := a.sitePlanejamento(http.MethodPost, "/planejamento/importar-previa",
+		map[string]string{"fonte": "ambas"}, &candidatos)
+	return candidatos, err
+}
+
+// PlanejamentoImportarLote grava apenas os itens escolhidos na prévia.
+func (a *App) PlanejamentoImportarLote(itens []ItemLoteImportPlanejamento) (ResumoImportPlanejamento, error) {
+	var res ResumoImportPlanejamento
+	err := a.sitePlanejamento(http.MethodPost, "/planejamento/importar-lote",
+		map[string]any{"itens": itens}, &res)
+	return res, err
 }
