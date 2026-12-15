@@ -189,8 +189,43 @@ func (a *App) PlanejamentoImportarDo360() (ResumoImportPlanejamento, error) {
 	}
 	var itens []itemLote
 	vistos := map[string]bool{}
+	// Fila de tickets PRIMEIRO: além de virar itens, fornece o dicionário
+	// número→ASSUNTO DO TICKET (o mesmo filtro "Assunto do ticket" do funil),
+	// que os cards do CRM usam para formar os grupos do mapa.
+	assuntoPorTicket := map[string]string{}
+	for page := 1; page <= 3; page++ { // até 300 tickets abertos
+		tickets, _, err := c.TicketsDaFila(ctx, "em_aberto", page, 100)
+		if err != nil {
+			return res, fmt.Errorf("leitura da fila do 360 falhou: %w", err)
+		}
+		for _, t := range tickets {
+			if t.AssuntoNome != "" && t.Numero != "" {
+				assuntoPorTicket[t.Numero] = t.AssuntoNome
+			}
+			if t.ID == "" || vistos["tk:"+t.ID] {
+				continue
+			}
+			vistos["tk:"+t.ID] = true
+			nome := strings.TrimSpace(t.Solicitante)
+			if nome == "" {
+				nome = strings.TrimSpace(t.Titulo)
+			}
+			if nome == "" {
+				nome = "sem nome"
+			}
+			itens = append(itens, itemLote{
+				Ticket360ID: t.ID,
+				NomeCliente: nome,
+				Assunto:     t.AssuntoNome,
+			})
+		}
+		if len(tickets) < 100 {
+			break
+		}
+	}
 	// Negociações do CRM: cards abertos de todos os funis (leitura) — assim
-	// cards sem ticket também entram no planejamento.
+	// cards sem ticket também entram no planejamento. O assunto é o do ticket
+	// de origem; sem ticket na fila, cai para a etapa do funil.
 	if funis, _, _, err := c.FunisCRM(ctx); err == nil {
 		for _, f := range funis {
 			pag, err := c.NegociacoesCRM(ctx, f.ID, "aberta")
@@ -210,42 +245,22 @@ func (a *App) PlanejamentoImportarDo360() (ResumoImportPlanejamento, error) {
 				if nome == "" {
 					nome = "sem nome"
 				}
+				assunto := ""
+				if n.TicketNumero != nil {
+					assunto = assuntoPorTicket[strings.TrimPrefix(*n.TicketNumero, "#")]
+				}
+				if assunto == "" {
+					assunto = n.EtapaNome
+				}
 				itens = append(itens, itemLote{
 					Negociacao360ID: n.ID,
 					NomeCliente:     nome,
-					Assunto:         n.EtapaNome,
+					Assunto:         assunto,
 				})
 			}
 		}
 	} else {
 		slog.Warn("funis do CRM no import do planejamento", "err", err)
-	}
-	for page := 1; page <= 3; page++ { // até 300 tickets abertos
-		tickets, _, err := c.TicketsDaFila(ctx, "em_aberto", page, 100)
-		if err != nil {
-			return res, fmt.Errorf("leitura da fila do 360 falhou: %w", err)
-		}
-		for _, t := range tickets {
-			if t.ID == "" || vistos["tk:"+t.ID] {
-				continue
-			}
-			vistos[t.ID] = true
-			nome := strings.TrimSpace(t.Solicitante)
-			if nome == "" {
-				nome = strings.TrimSpace(t.Titulo)
-			}
-			if nome == "" {
-				nome = "sem nome"
-			}
-			itens = append(itens, itemLote{
-				Ticket360ID: t.ID,
-				NomeCliente: nome,
-				Assunto:     t.AssuntoNome,
-			})
-		}
-		if len(tickets) < 100 {
-			break
-		}
 	}
 	err := a.sitePlanejamento(http.MethodPost, "/planejamento/importar-lote", map[string]any{"itens": itens}, &res)
 	if err != nil {
