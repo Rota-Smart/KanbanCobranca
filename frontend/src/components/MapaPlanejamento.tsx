@@ -1,0 +1,393 @@
+import { useEffect, useMemo, useState } from 'react';
+import * as bindings from '../../wailsjs/go/main/App';
+import type { main } from '../../wailsjs/go/models';
+
+// MapaPlanejamento: o quadro do app como MAPA MENTAL de planejamento —
+// nó central → ramos por assunto → cards do 360 como folhas. Camada POR CIMA
+// do CRM 360 (só leitura lá; mover card do CRM é manual no 360/app).
+// Dados via API do site (nuvem é a fonte da verdade), mesmo layout da aba
+// 🗓️ Planejamento do site.
+
+const hojeISO = () => new Date().toISOString().slice(0, 10);
+
+const CENTRO_W = 180;
+const ASSUNTO_W = 170;
+const CARD_W = 300;
+const X_ASSUNTO = 250;
+const X_CARD = 480;
+const LINHA_H = 58;
+const RAMO_GAP = 26;
+
+function dataCurta(iso?: string) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
+function corAssunto(assunto: string) {
+  switch (assunto) {
+    case 'cobrança': return 'border-red-400/40 bg-red-500/20 text-red-100';
+    case 'cancelamento': return 'border-orange-400/40 bg-orange-500/20 text-orange-100';
+    case 'upgrade': return 'border-emerald-400/40 bg-emerald-500/20 text-emerald-100';
+    case 'visita': return 'border-sky-400/40 bg-sky-500/20 text-sky-100';
+    case 'acordo': case 'negociação': return 'border-violet-400/40 bg-violet-500/20 text-violet-100';
+    case 'fidelidade': return 'border-pink-400/40 bg-pink-500/20 text-pink-100';
+    default: return 'border-white/20 bg-white/10 text-slate-200';
+  }
+}
+
+type Item = main.ItemPlanejamento;
+type Tarefa = main.TarefaContato;
+type Obs = main.ObservacaoPlanejamento;
+
+export default function MapaPlanejamento(props: { onToast?: (msg: string) => void }) {
+  const [itens, setItens] = useState<Item[] | null>(null);
+  const [tarefas, setTarefas] = useState<Tarefa[]>([]);
+  const [erro, setErro] = useState('');
+  const [importando, setImportando] = useState(false);
+  const [selecionado, setSelecionado] = useState<number | null>(null);
+
+  const carregar = () => {
+    setErro('');
+    Promise.all([bindings.PlanejamentoListar(), bindings.PlanejamentoTarefas()])
+      .then(([i, t]) => {
+        setItens(i ?? []);
+        setTarefas(t ?? []);
+      })
+      .catch((e) => setErro(String(e)));
+  };
+
+  useEffect(carregar, []);
+
+  const assuntos = useMemo(() => {
+    const mapa = new Map<string, Item[]>();
+    for (const it of itens ?? []) {
+      const lista = mapa.get(it.assunto) || [];
+      lista.push(it);
+      mapa.set(it.assunto, lista);
+    }
+    return [...mapa.entries()]
+      .sort((a, b) => b[1].length - a[1].length)
+      .map(([nome, cards]) => ({ nome, cards }));
+  }, [itens]);
+
+  const foco = useMemo(() => (itens ?? []).filter((i) => i.foco_hoje), [itens]);
+  const itemSelecionado = (itens ?? []).find((i) => i.id === selecionado) ?? null;
+
+  const layout = useMemo(() => {
+    let y = 20;
+    const ramos = assuntos.map((a) => {
+      const cards = a.cards.map((c) => {
+        const pos = { item: c, y };
+        y += LINHA_H;
+        return pos;
+      });
+      const centro = cards.length > 0 ? (cards[0].y + cards[cards.length - 1].y) / 2 : y;
+      y += RAMO_GAP;
+      return { assunto: a.nome, cards, centro };
+    });
+    return { ramos, altura: Math.max(y, 240) };
+  }, [assuntos]);
+
+  const centroY = layout.altura / 2;
+  const largura = X_CARD + CARD_W + 40;
+  const bordaCentro = X_ASSUNTO - 70;
+
+  async function importar() {
+    if (importando) return;
+    setImportando(true);
+    try {
+      const r = await bindings.PlanejamentoImportarDo360();
+      props.onToast?.(`Importado: ${r.importados} novo(s) de ${r.lidos} lido(s) do 360 (tickets + CRM)`);
+      carregar();
+    } catch (e) {
+      setErro(String(e));
+    } finally {
+      setImportando(false);
+    }
+  }
+
+  async function alterar(item: Item, campo: string, valor: string) {
+    try {
+      await bindings.PlanejamentoAlterarItem(item.id, campo, valor);
+      setItens((atual) =>
+        (atual ?? []).map((i) => (i.id === item.id ? { ...i, [campo]: campo === 'foco_hoje' ? valor === 'sim' : valor } : i)),
+      );
+    } catch (e) {
+      setErro(String(e));
+    }
+  }
+
+  async function criarTarefa(item: Item, texto: string, prazo?: string) {
+    const t = await bindings.PlanejamentoTarefaCriar(item.id, texto, prazo ?? '');
+    setTarefas((atual) => [...(atual ?? []), t]);
+  }
+
+  async function concluirTarefa(t: Tarefa) {
+    await bindings.PlanejamentoTarefaConcluir(t.id, true);
+    setTarefas((atual) => (atual ?? []).filter((x) => x.id !== t.id));
+    props.onToast?.('Tarefa concluída ✓');
+  }
+
+  async function apagarTarefa(t: Tarefa) {
+    await bindings.PlanejamentoTarefaApagar(t.id);
+    setTarefas((atual) => (atual ?? []).filter((x) => x.id !== t.id));
+  }
+
+  const curva = (x1: number, y1: number, x2: number, y2: number) =>
+    `M ${x1} ${y1} C ${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2} ${y2}`;
+
+  const tarefasDo = (id: number) => (tarefas ?? []).filter((t) => t.item_id === id && !t.concluida);
+  const vencidasDo = (id: number) => tarefasDo(id).filter((t) => t.prazo && t.prazo < hojeISO()).length;
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="flex items-center gap-2 px-1 pb-2">
+        <p className="text-[11px] text-slate-400 dark:text-slate-400 mr-auto">
+          Mapa do dia sobre o CRM — toque num card para planejar (foco, tarefas, observações). O 360 só é lido.
+        </p>
+        <button
+          className="text-xs rounded-lg px-2.5 py-1.5 bg-white/70 hover:bg-white text-indigo-700 border border-white/70 shadow-sm dark:bg-white/10 dark:hover:bg-white/20 dark:text-indigo-200 dark:border-white/10 disabled:opacity-60"
+          onClick={() => void importar()}
+          disabled={importando}
+        >
+          {importando ? '⏳ importando…' : '🔄 Importar do 360 (tickets + CRM)'}
+        </button>
+      </div>
+
+      {erro && (
+        <div className="rounded-2xl bg-red-500/15 border border-red-400/30 text-red-100 text-sm px-3 py-2 mb-2 flex items-center gap-3">
+          <span className="flex-1">{erro}</span>
+          <button className="rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-xs" onClick={carregar}>Tentar de novo</button>
+        </div>
+      )}
+
+      <div className="flex-1 min-h-0 overflow-auto rounded-2xl border border-white/10 bg-black/10">
+        {itens === null ? (
+          <div className="px-3 py-3 text-xs text-slate-400">carregando…</div>
+        ) : itens.length === 0 ? (
+          <div className="px-3 py-3 text-xs text-slate-400">
+            Nada no planejamento ainda — clique em <b>Importar do 360</b> pra trazer os tickets abertos e os cards do CRM (o 360 é lido, nada é alterado lá).
+          </div>
+        ) : (
+          <div className="relative" style={{ width: largura, height: layout.altura, minWidth: '100%' }}>
+            <svg className="absolute inset-0 pointer-events-none" width={largura} height={layout.altura} aria-hidden>
+              <path d={curva(bordaCentro, centroY, X_ASSUNTO, centroY)} stroke="rgba(255,255,255,0.35)" strokeWidth={2} fill="none" />
+              {layout.ramos.map((r) => (
+                <g key={r.assunto}>
+                  <path d={curva(bordaCentro, centroY, X_ASSUNTO, r.centro)} stroke="rgba(148,163,184,0.45)" strokeWidth={1.5} fill="none" />
+                  {r.cards.map((c) => (
+                    <path
+                      key={c.item.id}
+                      d={curva(X_ASSUNTO + ASSUNTO_W, r.centro, X_CARD, c.y)}
+                      stroke={c.item.foco_hoje ? 'rgba(251,191,36,0.55)' : 'rgba(148,163,184,0.3)'}
+                      strokeWidth={c.item.foco_hoje ? 2 : 1}
+                      fill="none"
+                    />
+                  ))}
+                </g>
+              ))}
+            </svg>
+
+            <div
+              className="absolute glass-panel rounded-2xl border-2 border-white/30 flex flex-col items-center justify-center text-center px-2"
+              style={{ left: 20, top: centroY - 52, width: CENTRO_W, height: 104 }}
+            >
+              <span className="text-xl leading-none">🗓️</span>
+              <span className="text-sm font-semibold text-white mt-1 leading-tight">Meu planejamento</span>
+              <span className="text-[10px] text-slate-400 mt-0.5">{itens.length} card(s)</span>
+              {foco.length > 0 && (
+                <span className="text-[10px] mt-1 px-2 py-0.5 rounded-full border border-amber-300/40 bg-amber-400/20 text-amber-100">
+                  ☀️ {foco.length} no foco hoje
+                </span>
+              )}
+            </div>
+
+            {layout.ramos.map((r) => (
+              <div key={r.assunto}>
+                <div
+                  className={`absolute rounded-full border text-[11px] px-3 py-1.5 font-medium flex items-center gap-1.5 ${corAssunto(r.assunto)}`}
+                  style={{ left: X_ASSUNTO, top: r.centro - 15, width: ASSUNTO_W }}
+                >
+                  <span className="truncate">{r.assunto}</span>
+                  <span className="ml-auto text-[10px] opacity-80">{r.cards.length}</span>
+                </div>
+                {r.cards.map((c) => {
+                  const pend = tarefasDo(c.item.id).length;
+                  const venc = vencidasDo(c.item.id);
+                  const ativo = selecionado === c.item.id;
+                  return (
+                    <button
+                      key={c.item.id}
+                      onClick={() => setSelecionado(c.item.id)}
+                      className={`absolute glass-panel rounded-xl text-left px-2.5 py-1.5 transition-all hover:border-white/40 ${
+                        ativo ? '!border-white/70 shadow-lg' : c.item.foco_hoje ? '!border-amber-300/50' : ''
+                      }`}
+                      style={{ left: X_CARD, top: c.y - 21, width: CARD_W }}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs text-white truncate flex-1">{c.item.nome_cliente}</span>
+                        {c.item.foco_hoje && <span title="No foco de hoje">🎯</span>}
+                      </div>
+                      <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400">
+                        {pend > 0 && <span>{pend} tarefa(s)</span>}
+                        {venc > 0 && <span className="text-red-300">⚠ {venc} vencida(s)</span>}
+                        {pend === 0 && venc === 0 && <span>sem tarefas</span>}
+                        <span className="ml-auto">ver detalhe ›</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Painel de detalhe */}
+      {itemSelecionado && (
+        <div className="fixed inset-y-0 right-0 z-40 w-full max-w-sm p-3 pointer-events-none">
+          <div className="glass-panel rounded-3xl h-full overflow-y-auto p-4 pointer-events-auto">
+            <div className="flex items-center gap-2">
+              <span className="font-medium text-white text-sm truncate flex-1">{itemSelecionado.nome_cliente}</span>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full border ${corAssunto(itemSelecionado.assunto)}`}>
+                {itemSelecionado.assunto}
+              </span>
+              <button className="text-xs rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20" onClick={() => setSelecionado(null)}>✕</button>
+            </div>
+            <div className="flex items-center gap-1.5 mt-2">
+              <button
+                className={`text-[11px] rounded-lg px-2 py-1 border ${
+                  itemSelecionado.foco_hoje
+                    ? 'border-amber-300/40 bg-amber-400/25 text-amber-100'
+                    : 'bg-white/10 hover:bg-white/20 text-slate-200 border-white/10'
+                }`}
+                onClick={() => void alterar(itemSelecionado, 'foco_hoje', itemSelecionado.foco_hoje ? 'nao' : 'sim')}
+              >
+                🎯 {itemSelecionado.foco_hoje ? 'no foco de hoje' : 'foco hoje'}
+              </button>
+              <button
+                className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10"
+                onClick={() => {
+                  void alterar(itemSelecionado, 'status', 'concluido');
+                  setSelecionado(null);
+                }}
+              >
+                ✓ concluir
+              </button>
+              <button
+                className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10"
+                onClick={() => {
+                  void alterar(itemSelecionado, 'status', 'descartado');
+                  setSelecionado(null);
+                }}
+              >
+                ✕ descartar
+              </button>
+            </div>
+
+            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mt-3">Tarefas</h3>
+            <div className="flex flex-col gap-1">
+              {tarefasDo(itemSelecionado.id).map((t) => (
+                <div key={t.id} className="flex items-center gap-2 text-xs">
+                  <input type="checkbox" checked={false} onChange={() => void concluirTarefa(t)} aria-label={`concluir ${t.texto}`} />
+                  <span className={`flex-1 ${t.prazo && t.prazo < hojeISO() ? 'text-red-300' : 'text-slate-200'}`}>{t.texto}</span>
+                  {t.prazo && (
+                    <span className={`text-[10px] ${t.prazo < hojeISO() ? 'text-red-300' : 'text-slate-400'}`}>
+                      até {dataCurta(t.prazo + 'T12:00:00')}
+                    </span>
+                  )}
+                  <button className="text-slate-400 hover:text-white px-1" onClick={() => void apagarTarefa(t)} title="Apagar tarefa">🗑</button>
+                </div>
+              ))}
+              {vencidasDo(itemSelecionado.id) > 0 && (
+                <div className="text-[10px] text-red-300">⚠ {vencidasDo(itemSelecionado.id)} tarefa(s) vencida(s)</div>
+              )}
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <TarefaInput onCriar={(texto, prazo) => void criarTarefa(itemSelecionado, texto, prazo)} />
+              </div>
+            </div>
+
+            <Observacoes itemId={itemSelecionado.id} onErro={setErro} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TarefaInput(props: { onCriar: (texto: string, prazo?: string) => void }) {
+  const [texto, setTexto] = useState('');
+  const [prazo, setPrazo] = useState('');
+  const criar = () => {
+    if (!texto.trim()) return;
+    props.onCriar(texto.trim(), prazo || undefined);
+    setTexto('');
+    setPrazo('');
+  };
+  return (
+    <>
+      <input
+        className="flex-1 min-w-0 rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-xs text-slate-100 placeholder:text-slate-500"
+        placeholder="nova tarefa (ex.: ligar pra Sueli)"
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter') criar(); }}
+      />
+      <input
+        type="date"
+        className="rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-xs text-slate-100 max-w-[9.5rem]"
+        value={prazo}
+        onChange={(e) => setPrazo(e.target.value)}
+        aria-label="prazo"
+      />
+      <button className="rounded-lg px-2 py-1 text-xs bg-white/10 hover:bg-white/20 text-slate-200" onClick={criar}>+</button>
+    </>
+  );
+}
+
+function Observacoes(props: { itemId: number; onErro: (m: string) => void }) {
+  const [obs, setObs] = useState<Obs[] | null>(null);
+  const [nova, setNova] = useState('');
+  useEffect(() => {
+    setObs(null);
+    bindings.PlanejamentoObservacoes(props.itemId)
+      .then(setObs)
+      .catch((e) => { props.onErro(String(e)); setObs([]); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.itemId]);
+  const criar = async () => {
+    if (!nova.trim()) return;
+    try {
+      const o = await bindings.PlanejamentoObservacaoCriar(props.itemId, nova.trim());
+      setObs((atual) => [o, ...(atual ?? [])]);
+      setNova('');
+    } catch (e) {
+      props.onErro(String(e));
+    }
+  };
+  return (
+    <>
+      <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mt-3">Observações</h3>
+      <div className="flex flex-col gap-1">
+        {(obs ?? []).map((o) => (
+          <div key={o.id} className="text-xs text-slate-200">
+            <span className="text-[10px] text-slate-500 mr-1.5">{o.autor || '—'} · {dataCurta(o.criado_em)}</span>
+            {o.texto}
+          </div>
+        ))}
+        {obs !== null && obs.length === 0 && <div className="text-[10px] text-slate-500">Nenhuma observação ainda.</div>}
+        <div className="flex items-center gap-1.5">
+          <input
+            className="flex-1 min-w-0 rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-xs text-slate-100 placeholder:text-slate-500"
+            placeholder="anotar observação de planejamento…"
+            value={nova}
+            onChange={(e) => setNova(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') void criar(); }}
+          />
+          <button className="rounded-lg px-2 py-1 text-xs bg-white/10 hover:bg-white/20 text-slate-200" onClick={() => void criar()}>+</button>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -28,6 +28,7 @@ import FidelidadeDashboard from './components/FidelidadeDashboard';
 import ChatDrawer from './components/ChatDrawer';
 import Configuracoes from './components/Configuracoes';
 import KanbanColumn from './components/KanbanColumn';
+import MapaPlanejamento from './components/MapaPlanejamento';
 import MovimentarTicketDialog from './components/MovimentarTicketDialog';
 import NegotiationModal from './components/NegotiationModal';
 import DashboardPainel from './components/DashboardPainel';
@@ -287,6 +288,16 @@ function ColunaOrdenavel(props: React.ComponentProps<typeof KanbanColumn>) {
 export default function App() {
   const [colunas, setColunas] = useState<string[]>(fallbackColunas);
   const [board, setBoard] = useState<Board>({});
+  // Visão do quadro: mapa mental de planejamento (padrão novo) ou kanban
+  // clássico. A escolha fica salva por máquina (localStorage).
+  const [modoQuadro, setModoQuadro] = useState<'mapa' | 'kanban'>(() => {
+    const salvo = localStorage.getItem('quadro-modo');
+    return salvo === 'kanban' ? 'kanban' : 'mapa';
+  });
+  const trocarModoQuadro = (m: 'mapa' | 'kanban') => {
+    setModoQuadro(m);
+    localStorage.setItem('quadro-modo', m);
+  };
   const [carregando, setCarregando] = useState(true);
   // Quantidade de acordos salvos por card: alimenta o selo 🤝 dos cards.
   const [acordosPorTicket, setAcordosPorTicket] = useState<Record<number, number>>({});
@@ -2027,6 +2038,27 @@ ${txt.trim()}` : txt.trim());
         </div>
       )}
 
+      {/* Alternador Mapa mental / Kanban: o mapa é a visão de planejamento
+          (padrão novo); o kanban continua inteiro, um clique de distância. */}
+      <div className="flex items-center gap-1 pb-2">
+        <div className="ml-auto flex rounded-xl border border-white/10 overflow-hidden text-xs">
+          <button
+            className={`px-3 py-1.5 ${modoQuadro === 'mapa' ? 'bg-indigo-500/70 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}
+            onClick={() => trocarModoQuadro('mapa')}
+          >
+            🗺️ Mapa de planejamento
+          </button>
+          <button
+            className={`px-3 py-1.5 ${modoQuadro === 'kanban' ? 'bg-indigo-500/70 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}
+            onClick={() => trocarModoQuadro('kanban')}
+          >
+            📋 Kanban
+          </button>
+        </div>
+      </div>
+      {modoQuadro === 'mapa' ? (
+        <MapaPlanejamento onToast={showToast} />
+      ) : (
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
@@ -2114,6 +2146,7 @@ ${txt.trim()}` : txt.trim());
           </button>
         </div>
       </DndContext>
+      )}
       </main>
 
       {selecao.size > 0 && (
