@@ -18,15 +18,15 @@
   --rs-aurora-a: rgba(88,101,242,.16);   /* índigo  — topo esquerdo */
   --rs-aurora-b: rgba(168,85,247,.11);   /* violeta — base direita  */
 
-  /* Estruturais (com blur) */
-  --rs-panel-bg: rgba(20,23,38,.62);
-  --rs-col-bg: rgba(18,21,36,.48);
-  --rs-drawer-bg-top: rgba(23,26,44,.82);
-  --rs-drawer-bg-bot: rgba(16,18,30,.85);
+  /* Estruturais (com blur) — vidro FOSCO: mais opaco e mais difuso */
+  --rs-panel-bg: rgba(22,26,44,.78);
+  --rs-col-bg: rgba(20,24,42,.64);
+  --rs-drawer-bg-top: rgba(24,28,48,.88);
+  --rs-drawer-bg-bot: rgba(17,20,34,.90);
 
   /* Internos repetidos (SEM blur) */
-  --rs-card-bg: rgba(255,255,255,.05);
-  --rs-card-specular: rgba(160,175,255,.14);   /* borda superior 1px */
+  --rs-card-bg: rgba(255,255,255,.08);
+  --rs-card-specular: rgba(160,175,255,.07);   /* borda superior 1px (fosca: brilho suave) */
   --rs-card-shadow: 0 2px 8px rgba(0,0,0,.35);
   --rs-badge-bg: rgba(120,140,255,.08);
   --rs-badge-border: rgba(140,160,255,.16);
@@ -35,9 +35,9 @@
   --rs-radius: 16px;        /* painéis, colunas, drawer */
   --rs-radius-card: 10px;
   --rs-radius-badge: 6px;
-  --rs-blur-panel: 18px;
-  --rs-blur-col: 14px;
-  --rs-blur-drawer: 24px;
+  --rs-blur-panel: 26px;
+  --rs-blur-col: 20px;
+  --rs-blur-drawer: 30px;
 
   /* Semântica (selos/gráficos) */
   --rs-ok: #4ADE80;    --rs-ok-bg: rgba(34,197,94,.12);    --rs-ok-bd: rgba(34,197,94,.28);

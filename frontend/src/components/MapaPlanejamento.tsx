@@ -3,10 +3,10 @@ import * as bindings from '../../wailsjs/go/main/App';
 import type { main } from '../../wailsjs/go/models';
 
 // MapaPlanejamento: o quadro do app como MAPA MENTAL de planejamento —
-// nó central → ramos por assunto → cards do 360 como folhas. Camada POR CIMA
-// do CRM 360 (só leitura lá; mover card do CRM é manual no 360/app).
-// Dados via API do site (nuvem é a fonte da verdade), mesmo layout da aba
-// 🗓️ Planejamento do site.
+// nó central → ramos por assunto → cards do 360 como folhas. EDITÁVEL:
+// seleção múltipla com ações em massa (contato hoje, mover de ramo, tarefa
+// para vários) e arrastar card entre ramos. Camada POR CIMA do CRM 360
+// (só leitura lá). Dados via API do site (nuvem é a fonte da verdade).
 
 const hojeISO = () => new Date().toISOString().slice(0, 10);
 
@@ -46,6 +46,15 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
   const [erro, setErro] = useState('');
   const [importando, setImportando] = useState(false);
   const [selecionado, setSelecionado] = useState<number | null>(null);
+  const [selecionados, setSelecionados] = useState<number[]>([]);
+  const [arrastando, setArrastando] = useState<number | null>(null);
+  const [ramoAlvo, setRamoAlvo] = useState<string | null>(null);
+  const [emMassa, setEmMassa] = useState(false);
+  const [moverModal, setMoverModal] = useState(false);
+  const [novoAssunto, setNovoAssunto] = useState('');
+  const [tarefaModal, setTarefaModal] = useState(false);
+  const [tarefaTexto, setTarefaTexto] = useState('');
+  const [tarefaPrazo, setTarefaPrazo] = useState('');
 
   const carregar = () => {
     setErro('');
@@ -134,6 +143,45 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
     setTarefas((atual) => (atual ?? []).filter((x) => x.id !== t.id));
   }
 
+  // ---------- Ações em massa ----------
+
+  async function lote(texto: string, fn: (it: Item) => Promise<void>) {
+    const alvos = (itens ?? []).filter((i) => selecionados.includes(i.id));
+    if (alvos.length === 0) return;
+    setEmMassa(true);
+    let ok = 0;
+    for (const it of alvos) {
+      try {
+        await fn(it);
+        ok++;
+      } catch (e) {
+        setErro(String(e));
+      }
+    }
+    setEmMassa(false);
+    props.onToast?.(`${texto}: ${ok}/${alvos.length} card(s)`);
+    if (ok > 0 && (texto.startsWith('Movido') || texto.startsWith('Concluído') || texto.startsWith('Descartado'))) {
+      setSelecionados([]);
+      carregar();
+    }
+  }
+
+  function soltarNoRamo(ramo: string) {
+    setRamoAlvo(null);
+    const idArrastado = arrastando;
+    setArrastando(null);
+    const alvos = idArrastado !== null ? [idArrastado] : [];
+    for (const id of selecionados) if (!alvos.includes(id)) alvos.push(id);
+    const itensAlvo = (itens ?? []).filter((i) => alvos.includes(i.id) && i.assunto !== ramo);
+    if (itensAlvo.length === 0) return;
+    void lote(`Movido p/ "${ramo}"`, async (it) => {
+      const alvo = itensAlvo.find((x) => x.id === it.id);
+      if (!alvo) return;
+      await bindings.PlanejamentoAlterarItem(it.id, 'assunto', ramo);
+      setItens((atual) => (atual ?? []).map((i) => (i.id === it.id ? { ...i, assunto: ramo } : i)));
+    });
+  }
+
   const curva = (x1: number, y1: number, x2: number, y2: number) =>
     `M ${x1} ${y1} C ${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2} ${y2}`;
 
@@ -144,7 +192,7 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
     <div className="flex-1 min-h-0 flex flex-col">
       <div className="flex items-center gap-2 px-1 pb-2">
         <p className="text-[11px] text-slate-400 dark:text-slate-400 mr-auto">
-          Mapa do dia sobre o CRM — toque num card para planejar (foco, tarefas, observações). O 360 só é lido.
+          Marque os cards (caixinha) pra ações em massa, ou arraste um card pra outro ramo. O 360 só é lido.
         </p>
         <button
           className="text-xs rounded-lg px-2.5 py-1.5 bg-white/70 hover:bg-white text-indigo-700 border border-white/70 shadow-sm dark:bg-white/10 dark:hover:bg-white/20 dark:text-indigo-200 dark:border-white/10 disabled:opacity-60"
@@ -206,8 +254,14 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
             {layout.ramos.map((r) => (
               <div key={r.assunto}>
                 <div
-                  className={`absolute rounded-full border text-[11px] px-3 py-1.5 font-medium flex items-center gap-1.5 ${corAssunto(r.assunto)}`}
+                  onDragOver={(e) => { e.preventDefault(); setRamoAlvo(r.assunto); }}
+                  onDragLeave={() => setRamoAlvo((atual) => (atual === r.assunto ? null : atual))}
+                  onDrop={() => soltarNoRamo(r.assunto)}
+                  className={`absolute rounded-full border text-[11px] px-3 py-1.5 font-medium flex items-center gap-1.5 transition-all ${corAssunto(r.assunto)} ${
+                    ramoAlvo === r.assunto ? 'ring-2 ring-white/70 scale-105' : ''
+                  }`}
                   style={{ left: X_ASSUNTO, top: r.centro - 15, width: ASSUNTO_W }}
+                  title={`Solte um card aqui pra mover para "${r.assunto}"`}
                 >
                   <span className="truncate">{r.assunto}</span>
                   <span className="ml-auto text-[10px] opacity-80">{r.cards.length}</span>
@@ -216,26 +270,45 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
                   const pend = tarefasDo(c.item.id).length;
                   const venc = vencidasDo(c.item.id);
                   const ativo = selecionado === c.item.id;
+                  const marcado = selecionados.includes(c.item.id);
                   return (
-                    <button
+                    <div
                       key={c.item.id}
-                      onClick={() => setSelecionado(c.item.id)}
                       className={`absolute glass-panel rounded-xl text-left px-2.5 py-1.5 transition-all hover:border-white/40 ${
                         ativo ? '!border-white/70 shadow-lg' : c.item.foco_hoje ? '!border-amber-300/50' : ''
-                      }`}
-                      style={{ left: X_CARD, top: c.y - 21, width: CARD_W }}
+                      } ${marcado ? '!border-sky-300/70 !bg-sky-500/15' : ''}`}
+                      style={{ left: X_CARD, top: c.y - 21, width: CARD_W, cursor: 'grab' }}
+                      draggable
+                      onDragStart={() => setArrastando(c.item.id)}
+                      onDragEnd={() => { setArrastando(null); setRamoAlvo(null); }}
                     >
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs text-white truncate flex-1">{c.item.nome_cliente}</span>
+                        <input
+                          type="checkbox"
+                          checked={marcado}
+                          onChange={() =>
+                            setSelecionados((atual) => (marcado ? atual.filter((x) => x !== c.item.id) : [...atual, c.item.id]))
+                          }
+                          onClick={(e) => e.stopPropagation()}
+                          className="shrink-0"
+                          aria-label={`selecionar ${c.item.nome_cliente}`}
+                        />
+                        <button
+                          className="text-xs text-white truncate flex-1 text-left"
+                          onClick={() => setSelecionado(c.item.id)}
+                          title="Abrir detalhe (foco, tarefas, observações)"
+                        >
+                          {c.item.nome_cliente}
+                        </button>
                         {c.item.foco_hoje && <span title="No foco de hoje">🎯</span>}
                       </div>
-                      <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400">
+                      <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400 pl-5">
                         {pend > 0 && <span>{pend} tarefa(s)</span>}
                         {venc > 0 && <span className="text-red-300">⚠ {venc} vencida(s)</span>}
                         {pend === 0 && venc === 0 && <span>sem tarefas</span>}
                         <span className="ml-auto">ver detalhe ›</span>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -243,6 +316,113 @@ export default function MapaPlanejamento(props: { onToast?: (msg: string) => voi
           </div>
         )}
       </div>
+
+      {/* Barra de ações em massa */}
+      {selecionados.length > 0 && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 glass-panel rounded-2xl shadow-2xl border border-white/20 px-3 py-2 flex flex-wrap items-center gap-1.5 max-w-[95vw]">
+          <span className="text-xs font-semibold text-white mr-1">{selecionados.length} selecionado(s)</span>
+          <button
+            className="text-[11px] rounded-lg px-2 py-1 border border-amber-300/40 bg-amber-400/25 text-amber-100 disabled:opacity-60"
+            disabled={emMassa}
+            onClick={() => void lote('Contato hoje', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'foco_hoje', 'sim'); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, foco_hoje: true } : x))); })}
+          >
+            ☀️ Vou fazer contato hoje
+          </button>
+          <button
+            className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60"
+            disabled={emMassa}
+            onClick={() => void lote('Fora do foco', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'foco_hoje', 'nao'); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, foco_hoje: false } : x))); })}
+          >
+            🌙 Tirar do foco
+          </button>
+          <button className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60" disabled={emMassa} onClick={() => { setNovoAssunto(''); setMoverModal(true); }}>
+            📁 Mover de assunto
+          </button>
+          <button className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60" disabled={emMassa} onClick={() => { setTarefaTexto(''); setTarefaPrazo(''); setTarefaModal(true); }}>
+            ➕ Tarefa para todos
+          </button>
+          <button
+            className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60"
+            disabled={emMassa}
+            onClick={() => void lote('Concluído', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'status', 'concluido'); })}
+          >
+            ✓ Concluir
+          </button>
+          <button
+            className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 disabled:opacity-60"
+            disabled={emMassa}
+            onClick={() => void lote('Descartado', async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'status', 'descartado'); })}
+          >
+            ✕ Descartar
+          </button>
+          <button className="text-[11px] rounded-lg px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10" onClick={() => setSelecionados([])}>limpar</button>
+        </div>
+      )}
+
+      {/* Modal: mover de assunto em massa */}
+      {moverModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setMoverModal(false)}>
+          <div className="glass-panel rounded-2xl border border-white/20 shadow-2xl p-4 w-[22rem]" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-semibold text-white mb-2">Mover {selecionados.length} card(s) para…</h3>
+            <input
+              className="w-full rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-xs text-slate-100 placeholder:text-slate-500"
+              placeholder="novo assunto (ex.: contato hoje, cobrança…)"
+              value={novoAssunto}
+              onChange={(e) => setNovoAssunto(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && novoAssunto.trim()) { setMoverModal(false); const alvo = novoAssunto.trim(); void lote(`Movido p/ "${alvo}"`, async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'assunto', alvo); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, assunto: alvo } : x))); }); } }}
+              autoFocus
+            />
+            <div className="flex flex-wrap gap-1 mt-2">
+              {assuntos.slice(0, 8).map((a) => (
+                <button key={a.nome} className="text-[10px] rounded-lg px-2 py-0.5 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10" onClick={() => setNovoAssunto(a.nome)}>{a.nome}</button>
+              ))}
+            </div>
+            <div className="flex justify-end gap-1.5 mt-3">
+              <button className="text-xs rounded-lg px-3 py-1.5 bg-white/10 hover:bg-white/20 text-slate-200" onClick={() => setMoverModal(false)}>Cancelar</button>
+              <button
+                className="text-xs rounded-lg px-3 py-1.5 border border-sky-300/40 bg-sky-500/25 text-sky-100 disabled:opacity-60"
+                disabled={!novoAssunto.trim() || emMassa}
+                onClick={() => { setMoverModal(false); const alvo = novoAssunto.trim(); void lote(`Movido p/ "${alvo}"`, async (it) => { await bindings.PlanejamentoAlterarItem(it.id, 'assunto', alvo); setItens((a) => (a ?? []).map((x) => (x.id === it.id ? { ...x, assunto: alvo } : x))); }); }}
+              >
+                Mover
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: tarefa para vários */}
+      {tarefaModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setTarefaModal(false)}>
+          <div className="glass-panel rounded-2xl border border-white/20 shadow-2xl p-4 w-[22rem]" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-semibold text-white mb-2">Criar a mesma tarefa em {selecionados.length} card(s)</h3>
+            <input
+              className="w-full rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-xs text-slate-100 placeholder:text-slate-500"
+              placeholder="texto da tarefa (ex.: ligar pra confirmar visita)"
+              value={tarefaTexto}
+              onChange={(e) => setTarefaTexto(e.target.value)}
+              autoFocus
+            />
+            <input type="date" className="rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-xs text-slate-100 w-40 mt-2" value={tarefaPrazo} onChange={(e) => setTarefaPrazo(e.target.value)} aria-label="prazo" />
+            <div className="flex justify-end gap-1.5 mt-3">
+              <button className="text-xs rounded-lg px-3 py-1.5 bg-white/10 hover:bg-white/20 text-slate-200" onClick={() => setTarefaModal(false)}>Cancelar</button>
+              <button
+                className="text-xs rounded-lg px-3 py-1.5 border border-emerald-300/40 bg-emerald-500/25 text-emerald-100 disabled:opacity-60"
+                disabled={!tarefaTexto.trim() || emMassa}
+                onClick={() => {
+                  setTarefaModal(false);
+                  void lote('Tarefa criada', async (it) => {
+                    const t = await bindings.PlanejamentoTarefaCriar(it.id, tarefaTexto.trim(), tarefaPrazo || '');
+                    setTarefas((atual) => [...(atual ?? []), t]);
+                  });
+                }}
+              >
+                Criar em todos
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Painel de detalhe */}
       {itemSelecionado && (
