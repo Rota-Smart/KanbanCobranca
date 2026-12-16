@@ -5,6 +5,10 @@ import { createPortal } from 'react-dom';
 import * as bindings from '../../wailsjs/go/main/App';
 import type { Cancelamento, Comissao, TentativaContato, Ticket } from '../wails-types';
 import { formatCents } from '../money';
+import {
+  BadgeCheck, CalendarCheck2, FileText, Handshake, Link2, Lock, Magnet,
+  PhoneCall, ScanSearch, SquareCheck, Ticket as TicketIcon, TrendingDown, Undo2,
+} from 'lucide-react';
 
 // Cores por tipo: faixa lateral + avatar, estilo card de pedido (delivery).
 const corPorTipo: Record<string, { faixa: string; avatar: string; pill: string }> = {
@@ -40,7 +44,7 @@ function iniciais(nome: string): string {
 // exibido no card e nome completo mostrado no popover do overflow.
 export interface SeloItem {
   key: string;
-  icone: string;
+  icone: React.ReactNode;
   titulo: string;
   /** Pílula completa (modo resumido); se ausente, mostra só o ícone. */
   node?: React.ReactNode;
@@ -440,7 +444,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
               onMarcarFechado(ticket);
             }}
           >
-            🔒 Marcar como fechado
+            <Lock size={12} className="inline mr-1" /> Marcar como fechado
           </button>
         )}
         <button
@@ -450,7 +454,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
             setVinculando((v) => !v);
           }}
         >
-          {ticket.ticket360Numero ? `Trocar ticket 360 (agora #${ticket.ticket360Numero})` : 'Vincular ticket 360…'}
+          {ticket.ticket360Numero ? `Trocar ticket 360 (agora #${ticket.ticket360Numero})` : <><Link2 size={12} className="inline mr-1" /> Vincular ticket 360…</>}
         </button>
         {vinculando && (
           <form
@@ -480,7 +484,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
               vincular('');
             }}
           >
-            Desvincular ticket (#{ticket.ticket360Numero})
+            <Link2 size={12} className="inline mr-1" /> Desvincular ticket (#{ticket.ticket360Numero})
           </button>
         )}
         {erroVinculo && (
@@ -495,7 +499,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
             onAlternarSelecao?.(ticket);
           }}
         >
-          {selecionado ? 'Desmarcar card' : '☑ Selecionar (ações em massa)'}
+          {selecionado ? <>Desmarcar card</> : <><SquareCheck size={12} className="inline mr-1" /> Selecionar (ações em massa)</>}
         </button>
         <button
           className={itemMenu}
@@ -504,7 +508,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
             onAgendarVisita?.(ticket);
           }}
         >
-          {ticket.visitaData ? `Editar visita (${visitaResumo(ticket)})` : '📅 Agendar visita…'}
+          {ticket.visitaData ? `Editar visita (${visitaResumo(ticket)})` : <><CalendarCheck2 size={12} className="inline mr-1" /> Agendar visita…</>}
         </button>
         <button
           className={itemMenu}
@@ -519,7 +523,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
           </p>
         )}
         <button className={itemMenu} onClick={alternarCrm}>
-          🧲 Enviar ao CRM…
+          <Magnet size={12} className="inline mr-1" /> Enviar ao CRM…
         </button>
         {crmAberto && (
           <div className="px-3 py-2 border-t border-slate-500/10 space-y-1.5">
@@ -672,36 +676,36 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
   // O 🤝 novo marca acordo de renegociação salvo (ativa ou histórico).
   const selosMin: SeloItem[] = [];
   if (ticket.ticket360Numero) {
-    selosMin.push({ key: 'ticket360', icone: '🎫', titulo: `Ticket 360 #${ticket.ticket360Numero}` });
+    selosMin.push({ key: 'ticket360', icone: <TicketIcon size={12} />, titulo: `Ticket 360 #${ticket.ticket360Numero}` });
   }
   if (ticket.observacoes?.trim()) {
-    selosMin.push({ key: 'obs', icone: '🗒️', titulo: 'Tem observações internas' });
+    selosMin.push({ key: 'obs', icone: <FileText size={12} />, titulo: 'Tem observações internas' });
   }
   if ((ticket.tentativas ?? 0) > 0) {
     selosMin.push({
       key: 'tentativas',
-      icone: `📞${ticket.tentativas}`,
+      icone: <span className="inline-flex items-center gap-0.5"><PhoneCall size={12} />{ticket.tentativas}</span>,
       titulo: `${ticket.tentativas} tentativa(s) de contato${ticket.ultimaTentativa ? ` — última: ${ticket.ultimaTentativa.slice(8, 10)}/${ticket.ultimaTentativa.slice(5, 7)}` : ''}`,
     });
   }
   if (ticket.visitaData) {
     selosMin.push({
       key: 'visita',
-      icone: ticket.visitaRealizada ? '✅' : '📅',
+      icone: ticket.visitaRealizada ? <BadgeCheck size={12} /> : <CalendarCheck2 size={12} />,
       titulo: `Visita ${ticket.visitaRealizada ? 'realizada' : `agendada: ${visitaResumo(ticket)}`}`,
     });
   }
   if (qtdAcordos > 0) {
     selosMin.push({
       key: 'acordo',
-      icone: `🤝${qtdAcordos > 1 ? qtdAcordos : ''}`,
+      icone: <span className="inline-flex items-center gap-0.5"><Handshake size={12} />{qtdAcordos > 1 ? qtdAcordos : ''}</span>,
       titulo: `Acordo de renegociação salvo (${qtdAcordos})`,
     });
   }
   if (comissao) {
     selosMin.push({
       key: 'comissao',
-      icone: comissao.recebido ? '✅' : '💰',
+      icone: comissao.recebido ? <BadgeCheck size={12} /> : <span className="text-amber-300 font-semibold">R$</span>,
       titulo: comissao.recebido
         ? `Comissão recebida: ${formatCents(comissao.comissaoCents)}`
         : `Comissão a receber: ${formatCents(comissao.comissaoCents)}`,
@@ -712,7 +716,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
     const iconeRes = cancelamento.resultado === 'perda' ? '📉' : cancelamento.resultado === 'reversao' ? '↩️' : '⏳';
     selosMin.push({
       key: 'cancelamento',
-      icone: `${iconeRes}🚪`,
+      icone: <span className="inline-flex items-center gap-0.5">{iconeRes === '📉' ? <TrendingDown size={12} /> : iconeRes === '↩️' ? <Undo2 size={12} /> : <ScanSearch size={12} />}🚪</span>,
       titulo: `Cancelamento (${rotuloRes}): ${cancelamento.motivo}`,
     });
   }
@@ -720,7 +724,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
   if (ticket.ticket360Numero) {
     selosResumo.push({
       key: 'ticket360',
-      icone: '🎫',
+      icone: <TicketIcon size={12} />,
       titulo: `Ticket 360 #${ticket.ticket360Numero} — clique para abrir no navegador`,
       node: (
         <button
@@ -738,7 +742,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
   if (qtdAcordos > 0) {
     selosResumo.push({
       key: 'acordo',
-      icone: '🤝',
+      icone: <Handshake size={12} />,
       titulo: `Acordo de renegociação salvo (${qtdAcordos})`,
       node: (
         <span className="glass-badge selo-ok text-[10px] px-1.5 py-0.5 font-medium">
@@ -762,7 +766,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
   if (ticket.visitaData) {
     selosResumo.push({
       key: 'visita',
-      icone: ticket.visitaRealizada ? '✅' : '📅',
+      icone: ticket.visitaRealizada ? <BadgeCheck size={12} /> : <CalendarCheck2 size={12} />,
       titulo: `Visita ${visitaResumo(ticket)}${ticket.visitaEndereco ? ` — ${ticket.visitaEndereco}` : ''} — clique para editar`,
       node: (
         <button
@@ -772,7 +776,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
             onAgendarVisita?.(ticket);
           }}
         >
-          {ticket.visitaRealizada ? '✅' : '📅'} {visitaResumo(ticket)}
+          {ticket.visitaRealizada ? <BadgeCheck size={12} className="inline mr-0.5" /> : <CalendarCheck2 size={12} className="inline mr-0.5" />} {visitaResumo(ticket)}
         </button>
       ),
     });
@@ -780,7 +784,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
   if (comissao && onEditarComissao) {
     selosResumo.push({
       key: 'comissao',
-      icone: comissao.recebido ? '✅' : '💰',
+      icone: comissao.recebido ? <BadgeCheck size={12} /> : <span className="text-amber-300 font-semibold">R$</span>,
       titulo: comissao.recebido
         ? `Comissão recebida em ${comissao.recebidoEm} — clique para ver`
         : `Comissão a receber: ${formatCents(comissao.comissaoCents)} — clique para editar`,
@@ -810,7 +814,7 @@ export default function TicketCard({ ticket, qtdAcordos = 0, modo, onModo, onAbr
 
     selosResumo.push({
       key: 'cancelamento',
-      icone: `${iconeRes}🚪`,
+      icone: <span className="inline-flex items-center gap-0.5">{iconeRes === '📉' ? <TrendingDown size={12} /> : iconeRes === '↩️' ? <Undo2 size={12} /> : <ScanSearch size={12} />}🚪</span>,
       titulo: `Cancelamento [${rotuloRes}]: ${cancelamento.motivo}`,
       node: (
         <span
